@@ -1,0 +1,183 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --surface: #ffffff;
+  --edge: rgba(255, 255, 255, 0.7);
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-edge: var(--edge);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+}
+
+@layer base {
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display), var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  }
+}
+
+/* ---------- Dark theme: swaps the colour values behind the same classes ---------- */
+.dark {
+  color-scheme: dark;
+  --background: #0b1120;
+  --foreground: #e2e8f0;
+  --surface: #111a2e;
+  --edge: rgba(148, 163, 184, 0.18);
+
+  --color-slate-50: #0b1120;
+  --color-slate-100: #131c31;
+  --color-slate-200: #1f2a44;
+  --color-slate-300: #2d3a57;
+  --color-slate-500: #94a3b8;
+  --color-slate-600: #cbd5e1;
+  --color-slate-700: #e2e8f0;
+  --color-slate-800: #f1f5f9;
+  --color-slate-900: #f8fafc;
+  --color-slate-950: #ffffff;
+
+  --color-indigo-50: #161a3d;
+  --color-indigo-100: #1e2354;
+  --color-indigo-200: #2e3480;
+  --color-indigo-800: #c7d2fe;
+  --color-indigo-900: #e0e7ff;
+  --color-indigo-950: #eef2ff;
+
+  --color-violet-50: #1c1738;
+  --color-violet-100: #261e4a;
+  --color-violet-200: #3a2f6e;
+  --color-violet-800: #ddd6fe;
+  --color-violet-900: #ede9fe;
+  --color-violet-950: #f5f3ff;
+
+  --color-blue-50: #11203d;
+  --color-blue-100: #172b52;
+  --color-blue-200: #1f3d73;
+  --color-blue-800: #bfdbfe;
+  --color-blue-900: #dbeafe;
+  --color-blue-950: #eff6ff;
+
+  --color-sky-50: #0e2230;
+  --color-sky-100: #123045;
+  --color-sky-200: #1a4663;
+  --color-sky-800: #bae6fd;
+  --color-sky-900: #e0f2fe;
+  --color-sky-950: #f0f9ff;
+
+  --color-emerald-50: #0d2a24;
+  --color-emerald-100: #12382f;
+  --color-emerald-200: #1b5446;
+  --color-emerald-800: #a7f3d0;
+  --color-emerald-900: #d1fae5;
+  --color-emerald-950: #ecfdf5;
+
+  --color-green-50: #0f2a1a;
+  --color-green-100: #153a24;
+  --color-green-200: #1f5a37;
+  --color-green-800: #bbf7d0;
+  --color-green-900: #dcfce7;
+  --color-green-950: #f0fdf4;
+
+  --color-red-50: #3a1519;
+  --color-red-100: #4b1b21;
+  --color-red-200: #6b2630;
+  --color-red-800: #fecaca;
+  --color-red-900: #fee2e2;
+  --color-red-950: #fef2f2;
+
+  --color-rose-50: #3a1523;
+  --color-rose-100: #4c1b2d;
+  --color-rose-200: #6b2640;
+  --color-rose-800: #fecdd3;
+  --color-rose-900: #ffe4e6;
+  --color-rose-950: #fff1f2;
+
+  --color-amber-50: #33250c;
+  --color-amber-100: #43310f;
+  --color-amber-200: #634816;
+  --color-amber-800: #fde68a;
+  --color-amber-900: #fef3c7;
+  --color-amber-950: #fffbeb;
+
+  --color-cyan-50: #0b2a30;
+  --color-cyan-100: #103a42;
+  --color-cyan-200: #17555f;
+  --color-cyan-800: #a5f3fc;
+  --color-cyan-900: #cffafe;
+  --color-cyan-950: #ecfeff;
+}
+
+/* The 700 shades are also used as button hover backgrounds, so only their TEXT use is lightened here. */
+.dark [class~="text-indigo-700"] {
+  color: #a5b4fc;
+}
+
+.dark [class~="text-violet-700"] {
+  color: #c4b5fd;
+}
+
+.dark [class~="text-blue-700"] {
+  color: #93c5fd;
+}
+
+.dark [class~="text-sky-700"] {
+  color: #7dd3fc;
+}
+
+.dark [class~="text-emerald-700"] {
+  color: #6ee7b7;
+}
+
+.dark [class~="text-green-700"] {
+  color: #86efac;
+}
+
+.dark [class~="text-red-700"] {
+  color: #fca5a5;
+}
+
+.dark [class~="text-rose-700"] {
+  color: #fda4af;
+}
+
+.dark [class~="text-amber-700"] {
+  color: #fcd34d;
+}
+
+.dark [class~="hover:text-indigo-700"]:hover {
+  color: #c7d2fe;
+}
+
+.dark .group:hover [class~="group-hover:text-indigo-700"] {
+  color: #a5b4fc;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+}
