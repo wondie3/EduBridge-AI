@@ -48,23 +48,25 @@ function parseHistory(raw: string): QuizAttempt[] {
     }
 }
 
-export function buildAttempt(quiz: Quiz, answers: Record<number, number>): QuizAttempt {
+export function buildAttempt(quiz: Quiz, points: (number | null)[]): QuizAttempt {
     const topics: Record<string, TopicResult> = {};
     let score = 0;
+    let total = 0;
     quiz.questions.forEach((q, i) => {
+        const p = points[i];
+        if (p === null || p === undefined) return; // not graded, so not counted
         const t = (topics[q.topic] ??= { correct: 0, total: 0 });
         t.total += 1;
-        if (answers[i] === q.correctIndex) {
-            t.correct += 1;
-            score += 1;
-        }
+        t.correct += p;
+        score += p;
+        total += 1;
     });
     return {
         id: crypto.randomUUID(),
         date: new Date().toISOString(),
         title: quiz.title,
         score,
-        total: quiz.questions.length,
+        total,
         topics,
     };
 }

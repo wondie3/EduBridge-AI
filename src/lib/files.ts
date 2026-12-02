@@ -42,6 +42,7 @@ export type ExtractResult = {
     title: string;
     mimeType: string;
     sizeBytes: number;
+    ocr?: boolean;
 };
 
 export type LibraryDoc = {

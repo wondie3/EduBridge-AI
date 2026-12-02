@@ -3,9 +3,22 @@
 import { useMemo, useSyncExternalStore } from "react";
 
 export type TutorStyle = "concise" | "standard" | "detailed";
-export type Prefs = { quizCount: 5 | 8 | 10; tutorStyle: TutorStyle };
+export type TutorLevel = "beginner" | "intermediate" | "advanced";
+export type TutorTeaching = "explain" | "socratic" | "examples" | "exam";
 
-export const DEFAULT_PREFS: Prefs = { quizCount: 5, tutorStyle: "standard" };
+export type Prefs = {
+    quizCount: 5 | 8 | 10;
+    tutorStyle: TutorStyle;
+    tutorLevel: TutorLevel;
+    tutorTeaching: TutorTeaching;
+};
+
+export const DEFAULT_PREFS: Prefs = {
+    quizCount: 5,
+    tutorStyle: "standard",
+    tutorLevel: "intermediate",
+    tutorTeaching: "explain",
+};
 
 const KEY = "edubridge:prefs:v1";
 const EVENT = "edubridge:prefs-changed";
@@ -19,7 +32,13 @@ function parse(raw: string): Prefs {
         const quizCount = d.quizCount === 8 || d.quizCount === 10 ? d.quizCount : 5;
         const tutorStyle =
             d.tutorStyle === "concise" || d.tutorStyle === "detailed" ? d.tutorStyle : "standard";
-        return { quizCount, tutorStyle };
+        const tutorLevel =
+            d.tutorLevel === "beginner" || d.tutorLevel === "advanced" ? d.tutorLevel : "intermediate";
+        const tutorTeaching =
+            d.tutorTeaching === "socratic" || d.tutorTeaching === "examples" || d.tutorTeaching === "exam"
+                ? d.tutorTeaching
+                : "explain";
+        return { quizCount, tutorStyle, tutorLevel, tutorTeaching };
     } catch {
         return DEFAULT_PREFS;
     }

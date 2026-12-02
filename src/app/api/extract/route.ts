@@ -1,5 +1,11 @@
 import { guardRequest } from "@/lib/guard";
-import { ExtractError, extractDocumentText } from "@/lib/extract";
+import {
+    ExtractError,
+    ScannedPdfError,
+    extractDocumentText,
+    finalizeText,
+} from "@/lib/extract";
+import { MAX_OCR_PAGES, transcribeScannedPdf } from "@/lib/ocr";
 import {
     MAX_FILE_BYTES,
     extensionOf,
@@ -48,16 +54,41 @@ export async function POST(request: Request) {
 
     try {
         const bytes = new Uint8Array(await file.arrayBuffer());
-        const { text, truncated, totalChars } = await extractDocumentText(ext, bytes);
+
+        let extracted: { text: string; truncated: boolean; totalChars: number };
+        let usedOcr = false;
+
+        try {
+            extracted = await extractDocumentText(ext, bytes);
+        } catch (err) {
+            if (!(err instanceof ScannedPdfError)) throw err;
+
+            if (err.pages > MAX_OCR_PAGES) {
+                throw new ExtractError(
+                    `This looks like a scanned PDF with ${err.pages} pages. Scanned PDFs are limited to ${MAX_OCR_PAGES} pages for now.`,
+                );
+            }
+
+            // Reading a scan uses the AI, so it counts against the student's AI allowance.
+            const ai = await guardRequest("ai");
+            if (!ai.ok) return ai.response;
+
+            const raw = await transcribeScannedPdf(bytes);
+            extracted = finalizeText(
+                raw,
+                true,
+                "Couldn't find readable text in this scan. Try a clearer or higher-quality file.",
+            );
+            usedOcr = true;
+        }
 
         const result: ExtractResult = {
-            text,
-            truncated,
-            totalChars,
+            ...extracted,
             fileName: file.name.slice(0, 200),
             title: titleFromFileName(file.name),
             mimeType: file.type.slice(0, 100),
             sizeBytes: file.size,
+            ocr: usedOcr,
         };
         return Response.json(result);
     } catch (err) {

@@ -53,7 +53,7 @@ export default function Sidebar() {
     const pathname = usePathname();
 
     return (
-        <aside className="hidden md:block">
+        <aside className="no-print hidden md:block">
             <div className="sticky top-0 h-screen p-3">
                 <div className="flex h-full flex-col rounded-3xl border border-edge bg-surface/55 shadow-[0_8px_32px_rgba(79,70,229,0.12)] backdrop-blur-xl">
                     <Link href="/dashboard" className="flex items-center gap-3 px-5 pb-4 pt-6">

@@ -10,6 +10,15 @@ const MAX_ZIP_ENTRY_BYTES = 5_000_000;
 // A message that is safe to show to the person using the app.
 export class ExtractError extends Error { }
 
+// A PDF with pages but almost no selectable text, so it is probably a scan.
+export class ScannedPdfError extends ExtractError {
+    pages: number;
+    constructor(pages: number) {
+        super("No selectable text was found in this PDF. It may be a scan or photos of pages.");
+        this.pages = pages;
+    }
+}
+
 const startsWith = (bytes: Uint8Array, prefix: number[]) =>
     prefix.every((value, i) => bytes[i] === value);
 
@@ -28,13 +37,24 @@ async function fromPdf(bytes: Uint8Array): Promise<string> {
         throw new ExtractError("Couldn't read this PDF. It may be damaged or password-protected.");
     }
     try {
-        if (pdf.numPages > MAX_PDF_PAGES) {
+        const pageCount = pdf.numPages;
+        if (pageCount > MAX_PDF_PAGES) {
             throw new ExtractError(
-                `This PDF has ${pdf.numPages} pages. The limit is ${MAX_PDF_PAGES}. Try splitting it.`,
+                `This PDF has ${pageCount} pages. The limit is ${MAX_PDF_PAGES}. Try splitting it.`,
             );
         }
-        const { text } = await extractPdfText(pdf, { mergePages: true });
-        return text;
+
+        // One entry per page, so every page can be marked.
+        const { text: pages } = await extractPdfText(pdf, { mergePages: false });
+        const trimmed = pages.map((page, i) => ({ n: i + 1, text: page.trim() }));
+        const nonEmpty = trimmed.filter((p) => p.text);
+
+        const characters = nonEmpty.reduce((sum, p) => sum + p.text.length, 0);
+        if (characters < Math.max(MIN_TEXT_CHARS, pageCount * 20)) {
+            throw new ScannedPdfError(pageCount);
+        }
+
+        return nonEmpty.map((p) => `[Page ${p.n}]\n${p.text}`).join("\n\n");
     } finally {
         try {
             const cleanup = (pdf as unknown as { destroy?: () => unknown }).destroy;
@@ -122,7 +142,7 @@ async function fromPptx(bytes: Uint8Array): Promise<string> {
 
         const text = slideText(await entry.async("string"));
         if (text) {
-            parts.push(`Slide ${n}:\n${text}`);
+            parts.push(`[Slide ${n}]\n${text}`);
             total += text.length;
         }
         if (total > MAX_TEXT_CHARS * 2) break;
@@ -133,6 +153,23 @@ async function fromPptx(bytes: Uint8Array): Promise<string> {
 function fromText(bytes: Uint8Array): string {
     if (bytes.includes(0)) throw new ExtractError("That doesn't look like a text file.");
     return new TextDecoder("utf-8").decode(bytes).replace(/^\uFEFF/, "");
+}
+
+// Cleans the text, checks there is enough of it, and shortens it if it is too long.
+export function finalizeText(
+    raw: string,
+    collapseSpaces: boolean,
+    tooLittleMessage = "There isn't enough text in this file to work with.",
+): { text: string; truncated: boolean; totalChars: number } {
+    const text = normalize(raw, collapseSpaces);
+    const totalChars = text.length;
+
+    if (totalChars < MIN_TEXT_CHARS) throw new ExtractError(tooLittleMessage);
+
+    if (totalChars > MAX_TEXT_CHARS) {
+        return { text: text.slice(0, MAX_TEXT_CHARS).trimEnd(), truncated: true, totalChars };
+    }
+    return { text, truncated: false, totalChars };
 }
 
 export async function extractDocumentText(
@@ -153,20 +190,5 @@ export async function extractDocumentText(
         default:
             raw = fromText(bytes);
     }
-
-    const text = normalize(raw, kind !== "txt" && kind !== "md");
-    const totalChars = text.length;
-
-    if (totalChars < MIN_TEXT_CHARS) {
-        throw new ExtractError(
-            kind === "pdf"
-                ? "No selectable text was found in this PDF. It may be a scan or photos of pages, which aren't supported yet."
-                : "There isn't enough text in this file to work with.",
-        );
-    }
-
-    if (totalChars > MAX_TEXT_CHARS) {
-        return { text: text.slice(0, MAX_TEXT_CHARS).trimEnd(), truncated: true, totalChars };
-    }
-    return { text, truncated: false, totalChars };
+    return finalizeText(raw, kind !== "txt" && kind !== "md");
 }

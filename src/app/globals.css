@@ -181,3 +181,18 @@ body {
     }
   }
 }
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  .print-block {
+    display: block !important;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+  }
+}

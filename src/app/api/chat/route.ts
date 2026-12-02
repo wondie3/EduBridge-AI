@@ -1,5 +1,5 @@
-import { GoogleGenAI } from "@google/genai";
 import { guardRequest } from "@/lib/guard";
+import { streamGeminiText } from "@/lib/gemini";
 
 const MAX_MESSAGES = 20;
 const MAX_USER_CHARS = 4000;
@@ -81,77 +81,12 @@ export async function POST(request: Request) {
         return Response.json({ error: parsed.error }, { status: 400 });
     }
 
-    try {
-        const ai = new GoogleGenAI({ apiKey });
-        const stream = await ai.models.generateContentStream({
-            model,
-            contents: parsed.messages.map((m) => ({
-                role: m.role === "assistant" ? "model" : "user",
-                parts: [{ text: m.content }],
-            })),
-            config: { systemInstruction: SYSTEM_INSTRUCTION },
-        });
-        const iterator = stream[Symbol.asyncIterator]();
-
-        // Wait for the first piece of text, so a failure can still be reported as a normal error.
-        let first = "";
-        for (; ;) {
-            const next = await iterator.next();
-            if (next.done) break;
-            const text = next.value.text;
-            if (text) {
-                first = text;
-                break;
-            }
-        }
-        if (!first) {
-            return Response.json(
-                { error: "The assistant couldn't answer that. Please try rephrasing." },
-                { status: 502 },
-            );
-        }
-
-        const encoder = new TextEncoder();
-        let cancelled = false;
-        const body = new ReadableStream<Uint8Array>({
-            async start(controller) {
-                try {
-                    controller.enqueue(encoder.encode(first));
-                    while (!cancelled) {
-                        const next = await iterator.next();
-                        if (next.done) break;
-                        const text = next.value.text;
-                        if (text) controller.enqueue(encoder.encode(text));
-                    }
-                } catch (err) {
-                    if (!cancelled) {
-                        console.error("Chat stream error:", err instanceof Error ? err.message : err);
-                    }
-                } finally {
-                    try {
-                        controller.close();
-                    } catch {
-                        // Already closed because the browser stopped listening.
-                    }
-                }
-            },
-            cancel() {
-                cancelled = true;
-                void iterator.return?.(undefined);
-            },
-        });
-
-        return new Response(body, {
-            headers: {
-                "Content-Type": "text/plain; charset=utf-8",
-                "Cache-Control": "no-store, no-transform",
-            },
-        });
-    } catch (err) {
-        console.error("Gemini error:", err instanceof Error ? err.message : err);
-        return Response.json(
-            { error: "The AI request failed. Please try again." },
-            { status: 502 },
-        );
-    }
+    return streamGeminiText(apiKey, {
+        model,
+        contents: parsed.messages.map((m) => ({
+            role: m.role === "assistant" ? "model" : "user",
+            parts: [{ text: m.content }],
+        })),
+        config: { systemInstruction: SYSTEM_INSTRUCTION },
+    });
 }

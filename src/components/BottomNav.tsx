@@ -34,7 +34,7 @@ export default function BottomNav() {
         <>
             <nav
                 aria-label="Main"
-                className="fixed inset-x-3 bottom-3 z-40 rounded-3xl border border-edge bg-surface/70 shadow-[0_8px_30px_rgba(79,70,229,0.18)] backdrop-blur-xl md:hidden"
+                className="no-print fixed inset-x-3 bottom-3 z-40 rounded-3xl border border-edge bg-surface/70 shadow-[0_8px_30px_rgba(79,70,229,0.18)] backdrop-blur-xl md:hidden"
             >
                 <ul className="mx-auto flex max-w-md items-stretch justify-between px-2">
                     {tabItems.map(({ href, short, icon: Icon }) => {
@@ -102,8 +102,8 @@ export default function BottomNav() {
                                             onClick={() => setOpen(false)}
                                             aria-current={active ? "page" : undefined}
                                             className={`flex items-center gap-3 rounded-2xl px-3 py-3 text-sm font-medium transition-colors ${active
-                                                    ? "bg-indigo-100 text-indigo-700"
-                                                    : "text-slate-700 hover:bg-slate-100"
+                                                ? "bg-indigo-100 text-indigo-700"
+                                                : "text-slate-700 hover:bg-slate-100"
                                                 }`}
                                         >
                                             <Icon className="h-5 w-5" aria-hidden="true" />

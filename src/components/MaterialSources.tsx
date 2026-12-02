@@ -31,6 +31,7 @@ type Loaded = {
     fileName?: string;
     mimeType?: string;
     sizeBytes?: number;
+    ocr?: boolean;
 };
 
 function Sources({ value, onLoad }: Props) {
@@ -101,6 +102,7 @@ function Sources({ value, onLoad }: Props) {
                 fileName: result.fileName,
                 mimeType: result.mimeType,
                 sizeBytes: result.sizeBytes,
+                ocr: result.ocr,
             });
             setSaveTitle(result.title);
         } catch (e) {
@@ -252,7 +254,12 @@ function Sources({ value, onLoad }: Props) {
                     part was loaded. Split the file into sections to cover the rest.
                 </p>
             )}
-
+            {loaded?.ocr && (
+                <p className="mt-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-800">
+                    This looks like a scanned PDF, so its text was read by AI. Please check it for mistakes
+                    before using it.
+                </p>
+            )}
             {canSave && !saved && !saveOpen && (
                 <button
                     type="button"
