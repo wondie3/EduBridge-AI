@@ -13,7 +13,7 @@ export default function StatsRow() {
         {
             label: "Quizzes taken",
             value: ready ? String(s.quizzes) : "–",
-            hint: empty ? "Take a quiz to get started" : "Saved in this browser",
+            hint: empty ? "Take a quiz to get started" : "Saved to your account",
             icon: ClipboardList,
             box: "border-blue-200 bg-blue-100",
             chip: "text-blue-600",

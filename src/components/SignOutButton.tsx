@@ -2,12 +2,14 @@
 
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { resetHistoryCache } from "@/lib/history";
 
 export default function SignOutButton() {
     const router = useRouter();
 
     async function handleSignOut() {
         await createClient().auth.signOut();
+        resetHistoryCache();
         router.replace("/");
         router.refresh();
     }

@@ -7,6 +7,7 @@ import StatsRow from "@/components/StatsRow";
 import ProgressPanel from "@/components/ProgressPanel";
 import ToolPanel from "@/components/ToolPanel";
 import { InsightsArt, NotesArt, QuizArt, TutorArt } from "@/components/ToolArt";
+import LegacyHistoryBanner from "@/components/LegacyHistoryBanner";
 
 export default function Dashboard() {
   return (
@@ -55,6 +56,7 @@ export default function Dashboard() {
           </div>
         </div>
       </section>
+      <LegacyHistoryBanner />
 
       {/* Stats */}
       <div className="mt-6">

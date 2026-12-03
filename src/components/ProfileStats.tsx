@@ -40,7 +40,7 @@ export default function ProfileStats() {
                 ))}
             </div>
             <p className="mt-3 text-xs text-slate-500">
-                This data is saved only in this browser. You can download or clear it in{" "}
+                This data is saved to your account. You can download or clear it in{" "}
                 <Link href="/settings" className="font-medium text-indigo-700 hover:underline">
                     Settings
                 </Link>

@@ -192,11 +192,15 @@ export default function InsightsDashboard() {
 
             <div className="flex items-center justify-between border-t border-slate-200 pt-4">
                 <p className="text-xs text-slate-500">
-                    Saved only in this browser. Clearing site data removes it.
+                    Saved to your account, so it follows you to other devices.
                 </p>
                 <button
                     onClick={() => {
-                        if (window.confirm("Clear all quiz history on this device?")) clearHistory();
+                        if (window.confirm("Clear all quiz history from your account?")) {
+                            clearHistory().catch(() =>
+                                window.alert("Couldn't clear your history. Please try again."),
+                            );
+                        }
                     }}
                     className="rounded-lg border border-slate-300 bg-surface px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
                 >

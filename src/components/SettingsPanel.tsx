@@ -97,8 +97,10 @@ export default function SettingsPanel() {
     };
 
     const handleClear = () => {
-        if (window.confirm("Clear all quiz history on this device? This can't be undone.")) {
-            clearHistory();
+        if (window.confirm("Clear all quiz history from your account? This can't be undone.")) {
+            clearHistory().catch(() =>
+                window.alert("Couldn't clear your history. Please try again."),
+            );
         }
     };
 
@@ -149,7 +151,7 @@ export default function SettingsPanel() {
 
             <Section
                 title="Your data"
-                description={`${attempts.length} quiz${attempts.length === 1 ? "" : "zes"} saved on this device.`}
+                description={`${attempts.length} quiz${attempts.length === 1 ? "" : "zes"} saved to your account.`}
             >
                 <div className="flex flex-wrap gap-3">
                     <button
@@ -177,8 +179,7 @@ export default function SettingsPanel() {
                         quizzes. Please don&apos;t paste private or sensitive information.
                     </li>
                     <li>
-                        Your quiz history and preferences are stored only in this browser, not on our
-                        servers.
+                        Your quiz history is saved to your account. Your preferences (theme, quiz length, tutor settings) stay in this browser.
                     </li>
                     <li>
                         Files you save to your Library are stored in your account (as extracted text, not the

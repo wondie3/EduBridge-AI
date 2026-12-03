@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import type { Quiz } from "@/lib/quiz-types";
 
 export type TopicResult = { correct: number; total: number };
@@ -14,9 +14,14 @@ export type QuizAttempt = {
     topics: Record<string, TopicResult>;
 };
 
-const KEY = "edubridge:quiz-history:v1";
-const CHANGE_EVENT = "edubridge:history-changed";
-const MAX_ATTEMPTS = 100;
+type Snapshot = { attempts: QuizAttempt[]; ready: boolean };
+
+// Results saved in this browser before history moved to accounts.
+const LEGACY_KEY = "edubridge:quiz-history:v1";
+const LEGACY_EVENT = "edubridge:legacy-history-changed";
+// Results that could not be saved yet (for example, no connection).
+const PENDING_KEY = "edubridge:quiz-history:pending";
+const MAX_LOCAL = 200;
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
     typeof v === "object" && v !== null;
@@ -38,9 +43,10 @@ function isAttempt(v: unknown): v is QuizAttempt {
     );
 }
 
-function parseHistory(raw: string): QuizAttempt[] {
-    if (!raw) return [];
+function readList(key: string): QuizAttempt[] {
     try {
+        const raw = window.localStorage.getItem(key);
+        if (!raw) return [];
         const data: unknown = JSON.parse(raw);
         return Array.isArray(data) ? data.filter(isAttempt) : [];
     } catch {
@@ -48,6 +54,16 @@ function parseHistory(raw: string): QuizAttempt[] {
     }
 }
 
+function writeList(key: string, list: QuizAttempt[]) {
+    try {
+        if (list.length === 0) window.localStorage.removeItem(key);
+        else window.localStorage.setItem(key, JSON.stringify(list));
+    } catch {
+        // Storage can be blocked or full; nothing else to do.
+    }
+}
+
+// Points are 1, 0.5 or 0 for each question, and null when a question was not graded.
 export function buildAttempt(quiz: Quiz, points: (number | null)[]): QuizAttempt {
     const topics: Record<string, TopicResult> = {};
     let score = 0;
@@ -71,50 +87,130 @@ export function buildAttempt(quiz: Quiz, points: (number | null)[]): QuizAttempt
     };
 }
 
-function readRaw(): string {
+/* ---------- Cloud history ---------- */
+
+const SERVER_SNAPSHOT: Snapshot = { attempts: [], ready: false };
+let snapshot: Snapshot = SERVER_SNAPSHOT;
+let loadPromise: Promise<void> | null = null;
+const listeners = new Set<() => void>();
+
+function publish(next: Snapshot) {
+    snapshot = next;
+    listeners.forEach((listener) => listener());
+}
+
+async function fetchAttempts(): Promise<QuizAttempt[]> {
+    const res = await fetch("/api/history");
+    if (!res.ok) throw new Error("Couldn't load history.");
+    const data = (await res.json()) as { attempts: QuizAttempt[] };
+    return data.attempts.filter(isAttempt);
+}
+
+async function postAttempts(list: QuizAttempt[]): Promise<void> {
+    const res = await fetch("/api/history", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ attempts: list }),
+    });
+    if (!res.ok) throw new Error("Couldn't save results.");
+}
+
+async function flushPending() {
+    const pending = readList(PENDING_KEY);
+    if (pending.length === 0) return;
     try {
-        return window.localStorage.getItem(KEY) ?? "";
+        await postAttempts(pending.slice(-100));
+        writeList(PENDING_KEY, []);
+        publish({ attempts: await fetchAttempts(), ready: true });
     } catch {
-        return "";
+        // Still offline or signed out; they stay queued for next time.
     }
 }
 
-export function saveAttempt(attempt: QuizAttempt) {
-    try {
-        const next = [...parseHistory(readRaw()), attempt].slice(-MAX_ATTEMPTS);
-        window.localStorage.setItem(KEY, JSON.stringify(next));
-        window.dispatchEvent(new Event(CHANGE_EVENT));
-    } catch {
-        // Storage can be blocked or full; the quiz still works without history.
-    }
+function ensureLoaded() {
+    if (loadPromise) return;
+    loadPromise = (async () => {
+        try {
+            publish({ attempts: await fetchAttempts(), ready: true });
+            await flushPending();
+        } catch (err) {
+            console.error("History load failed:", err instanceof Error ? err.message : err);
+            publish({ attempts: [], ready: true });
+            loadPromise = null; // try again the next time a page asks for history
+        }
+    })();
 }
 
-export function clearHistory() {
-    try {
-        window.localStorage.removeItem(KEY);
-        window.dispatchEvent(new Event(CHANGE_EVENT));
-    } catch {
-        // ignore
-    }
-}
-
-function subscribe(onChange: () => void) {
-    window.addEventListener("storage", onChange);
-    window.addEventListener(CHANGE_EVENT, onChange);
+function subscribe(listener: () => void) {
+    listeners.add(listener);
+    ensureLoaded();
     return () => {
-        window.removeEventListener("storage", onChange);
-        window.removeEventListener(CHANGE_EVENT, onChange);
+        listeners.delete(listener);
     };
 }
 
-// `ready` is false during server rendering, so the page never flashes wrong data.
-export function useQuizHistory(): { attempts: QuizAttempt[]; ready: boolean } {
-    const raw = useSyncExternalStore<string | null>(subscribe, readRaw, () => null);
-    return useMemo(
-        () => ({ attempts: raw ? parseHistory(raw) : [], ready: raw !== null }),
-        [raw],
+export function useQuizHistory(): Snapshot {
+    return useSyncExternalStore(subscribe, () => snapshot, () => SERVER_SNAPSHOT);
+}
+
+export function saveAttempt(attempt: QuizAttempt) {
+    // Show it right away if history is already on screen.
+    if (snapshot.ready) {
+        publish({ attempts: [...snapshot.attempts, attempt].slice(-MAX_LOCAL), ready: true });
+    }
+    postAttempts([attempt]).catch(() => {
+        writeList(PENDING_KEY, [...readList(PENDING_KEY), attempt]);
+    });
+}
+
+export async function clearHistory(): Promise<void> {
+    const res = await fetch("/api/history", { method: "DELETE" });
+    if (!res.ok) throw new Error("Couldn't clear your history.");
+    writeList(PENDING_KEY, []);
+    publish({ attempts: [], ready: true });
+}
+
+// Call when someone signs out, so the next person on this browser never sees their history.
+export function resetHistoryCache() {
+    loadPromise = null;
+    publish(SERVER_SNAPSHOT);
+}
+
+/* ---------- History saved on this device before accounts ---------- */
+
+function subscribeLegacy(onChange: () => void) {
+    window.addEventListener("storage", onChange);
+    window.addEventListener(LEGACY_EVENT, onChange);
+    return () => {
+        window.removeEventListener("storage", onChange);
+        window.removeEventListener(LEGACY_EVENT, onChange);
+    };
+}
+
+export function useLegacyHistoryCount(): number | null {
+    return useSyncExternalStore<number | null>(
+        subscribeLegacy,
+        () => readList(LEGACY_KEY).length,
+        () => null,
     );
 }
+
+export async function importLegacyHistory(): Promise<void> {
+    const legacy = readList(LEGACY_KEY).slice(-100);
+    if (legacy.length === 0) return;
+    await postAttempts(legacy);
+    writeList(LEGACY_KEY, []);
+    window.dispatchEvent(new Event(LEGACY_EVENT));
+    publish({ attempts: await fetchAttempts(), ready: true });
+}
+
+export function discardLegacyHistory() {
+    writeList(LEGACY_KEY, []);
+    window.dispatchEvent(new Event(LEGACY_EVENT));
+}
+
+/* ---------- Summary used by the dashboard ---------- */
+
 export type HistorySummary = {
     quizzes: number;
     accuracy: number | null;
