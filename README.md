@@ -1,64 +1,62 @@
-🎓 EduBridge AI
+# 🎓 EduBridge AI
 
-Bridging educational gaps through accessible, AI-powered personalized learning.
-EduBridge AI is a web-based intelligent tutoring and study companion built to democratize access to quality educational resources. By leveraging Google's Gemini AI, EduBridge AI helps students break down complex concepts, generate interactive practice quizzes, organize study notes, and receive tailored explanations anytime, anywhere.
+**EduBridge AI helps students turn class material into clear study support.**
 
-🌍 Societal Benefit & Problem Statement
+Built for the **Societal Benefit** challenge, EduBridge AI is an AI-powered learning companion that transforms raw lecture notes, textbooks, and class materials into structured explanations, adaptive quizzes, and personalized study recommendations using Google Gemini.
 
-Millions of students lack access to personalized tutoring, structured study guides, and interactive exam preparation tools. EduBridge AI directly addresses this disparity by providing an intuitive, fast, and accessible AI learning platform—empowering learners to master difficult subjects at their own pace without financial or geographic barriers.
+---
 
-✨ Key Features
+## 🌍 Societal Benefit & Problem Statement
+Students often struggle with dense class materials and lack access to personalized tutoring or structured revision plans. EduBridge AI bridges this gap by using structured prompt engineering and spaced-repetition mastery tracking to turn any class topic into clear, level-adapted study support—making high-quality academic guidance accessible to every learner.
 
-• AI-Powered Study Assistant: Generates clear, structured explanations tailored to different learning levels using Google Gemini (@google/genai).
-• Interactive Quiz Generator: Automatically creates practice quizzes to test comprehension and reinforce key concepts.
-• Smart Study Notes: Allows students to save, organize, and review AI-generated study materials seamlessly.
-• Responsive & Accessible UI: Built with theme support (Light/Dark mode) and clean navigation for distraction-free studying across devices.
-• Production-Ready Security & Rate Limiting: Protected with Upstash Redis rate limiting and Supabase authentication/storage.
+---
 
-🛠️ Tech Stack
+## ✨ Key Features
+- **Class Material to Clear Study Support:** Converts complex subjects and homework questions into simple, structured, level-adapted explanations using Google Gemini (`@google/genai`).
+- **Adaptive Quiz Generator:** Generates targeted practice quizzes from study topics to test real comprehension.
+- **Time-Weighted Mastery & Study Engine (`study-next.ts`):** Tracks quiz accuracy with a 14-day half-life decay model to prioritize weak topics (*Needs work*, *Review soon*, *Keep fresh*) and align with student study goals.
+- **Saved Study Notes & Progress Insights:** Lets students save AI-generated notes and monitor weekly study targets.
+- **Production-Ready Security:** Protected with Upstash Redis rate limiting, strict prompt-scope guardrails, and Supabase authentication.
 
-• Frontend & Framework: Next.js (App Router), React, TypeScript, Tailwind CSS
-• AI Engine: Google GenAI SDK (@google/genai)
-• Database & Auth: Supabase (@supabase/supabase-js, @supabase/ssr)
-• Caching & Rate Limiting: Upstash Redis (@upstash/redis, @upstash/ratelimit)
-• Deployment: Google Cloud Run
+---
 
-🚀 Getting Started
+## 🛠️ Tech Stack
+- **Framework:** Next.js (App Router), React, TypeScript, Tailwind CSS
+- **AI Engine:** Google GenAI SDK (`@google/genai`)
+- **Database & Auth:** Supabase (`@supabase/supabase-js`, `@supabase/ssr`)
+- **Rate Limiting & Caching:** Upstash Redis (`@upstash/redis`, `@upstash/ratelimit`)
+- **Deployment:** Google Cloud Run
 
+---
 
-Prerequisites
+## 🚀 Getting Started
 
-• Node.js 20+ installed
-• A Google Gemini API key
-• A Supabase project URL & Anon key
-• Upstash Redis credentials (optional for local rate limiting)
+1. **Clone the repository:**
+   ```bash
+   git clone https://github.com
+   cd EduBridge-AI
+   ```
 
-Local Installation
+2. **Install dependencies:**
+   ```bash
+   npm install
+   ```
 
-1. Clone the repository:bash
-git clone https://github.com/your-username/edubridge-ai.git
-cd edubridge-ai
-Use code with caution.
-2. Install dependencies:bash
-npm install
-Use code with caution.
-3. Set up environment variables:
-Copy .env.example to .env.local and add your keys:bash
-cp .env.example .env.local
-Use code with caution.
-4. Start the development server:bash
-npm run dev
-Use code with caution.
-Open http://localhost:3000 in your browser.
+3. **Configure environment variables:**
+   Copy `.env.example` to `.env.local` and add your API keys:
+   ```bash
+   cp .env.example .env.local
+   ```
 
-🧪 Running Tests
+4. **Run the development server:**
+   ```bash
+   npm run dev
+   ```
 
-Run the automated unit test suite using Node's built-in test runner:
-bash
+---
+
+## 🧪 Running Tests
+Run the automated unit test suite for the mastery and recommendation engine:
+```bash
 npm test
-Use code with caution.
-
-📄 License
-
-This project is built for the Societal Benefit challenge. All rights reserved by the creator.  
-  
+```
