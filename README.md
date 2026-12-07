@@ -1,62 +1,49 @@
-# 🎓 EduBridge AI
+🎓 EduBridge AI
 
-**EduBridge AI helps students turn class material into clear study support.**
+EduBridge AI is a project built for the PromptWars challenge that converts study materials into summaries, adaptive quizzes, and tutoring support.
 
-Built for the **Societal Benefit** challenge, EduBridge AI is an AI-powered learning companion that transforms raw lecture notes, textbooks, and class materials into structured explanations, adaptive quizzes, and personalized study recommendations using Google Gemini.
+🎯 Chosen Vertical
 
----
+Societal Benefit — Providing accessible, personalized tutoring and study guides regardless of background.
 
-## 🌍 Societal Benefit & Problem Statement
-Students often struggle with dense class materials and lack access to personalized tutoring or structured revision plans. EduBridge AI bridges this gap by using structured prompt engineering and spaced-repetition mastery tracking to turn any class topic into clear, level-adapted study support—making high-quality academic guidance accessible to every learner.
+🧠 Approach and Logic
 
----
+• Prompt Engineering: Uses @google/genai tailored for educational support.
+• Mastery Model: Implements a 14-day half-life decay formula for tracking quiz retention.
+• Prioritization: Groups topics into categories like Needs Work and Keep Fresh.
 
-## ✨ Key Features
-- **Class Material to Clear Study Support:** Converts complex subjects and homework questions into simple, structured, level-adapted explanations using Google Gemini (`@google/genai`).
-- **Adaptive Quiz Generator:** Generates targeted practice quizzes from study topics to test real comprehension.
-- **Time-Weighted Mastery & Study Engine (`study-next.ts`):** Tracks quiz accuracy with a 14-day half-life decay model to prioritize weak topics (*Needs work*, *Review soon*, *Keep fresh*) and align with student study goals.
-- **Saved Study Notes & Progress Insights:** Lets students save AI-generated notes and monitor weekly study targets.
-- **Production-Ready Security:** Protected with Upstash Redis rate limiting, strict prompt-scope guardrails, and Supabase authentication.
+⚙️ How the Solution Works
 
----
+1. Paste Material: Upload notes or textbook excerpts.
+2. Generate Notes: Summaries and key concepts are extracted via Gemini.
+3. Study Tutor & Quizzes: Ask follow-up questions and generate adaptive quizzes.
+4. Insights: Track progress and mastery profiles.
 
-## 🛠️ Tech Stack
-- **Framework:** Next.js (App Router), React, TypeScript, Tailwind CSS
-- **AI Engine:** Google GenAI SDK (`@google/genai`)
-- **Database & Auth:** Supabase (`@supabase/supabase-js`, `@supabase/ssr`)
-- **Rate Limiting & Caching:** Upstash Redis (`@upstash/redis`, `@upstash/ratelimit`)
-- **Deployment:** Google Cloud Run
+📌 Assumptions Made
 
----
+• Students have digital study materials available.
+• Retention follows an exponential decay model without active practice.
+• Serves as a study aid backed by Upstash Redis.
 
-## 🚀 Getting Started
+🛠️ Tech Stack
 
-1. **Clone the repository:**
-   ```bash
-   git clone https://github.com
-   cd EduBridge-AI
-   ```
+• Frontend: Next.js, React, TypeScript, Tailwind CSS
+• AI Engine: Google GenAI SDK (@google/genai)
+• Database & Auth: Supabase
+• Rate Limiting: Upstash Redis
+• Live Demo: edu-bridge-ai-six.vercel.app
 
-2. **Install dependencies:**
-   ```bash
-   npm install
-   ```
+🚀 Getting Started
 
-3. **Configure environment variables:**
-   Copy `.env.example` to `.env.local` and add your API keys:
-   ```bash
-   cp .env.example .env.local
-   ```
+bash
+git clone https://github.com/wondie3/EduBridge-AI.git
+cd EduBridge-AI
+npm install
+npm run dev
+Use code with caution.
 
-4. **Run the development server:**
-   ```bash
-   npm run dev
-   ```
+🧪 Running Tests
 
----
-
-## 🧪 Running Tests
-Run the automated unit test suite for the mastery and recommendation engine:
-```bash
+bash
 npm test
-```
+Use code with caution.
