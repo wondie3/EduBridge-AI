@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { resetHistoryCache } from "@/lib/history";
+import { resetProfileCache } from "@/lib/profile-store";
+import { resetFlashcardsCache } from "@/lib/flashcards-client";
 
 export default function SignOutButton() {
     const router = useRouter();
@@ -10,6 +12,8 @@ export default function SignOutButton() {
     async function handleSignOut() {
         await createClient().auth.signOut();
         resetHistoryCache();
+        resetProfileCache();
+        resetFlashcardsCache();
         router.replace("/");
         router.refresh();
     }

@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Suspense, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useSearchParams } from "next/navigation";
 import { Bot, Check, Copy, Plus, Send, Square } from "lucide-react";
 import ChatMarkdown from "@/components/ChatMarkdown";
+import HandoffButtons from "@/components/HandoffButtons";
 import {
     clearMessages,
     loadMessages,
@@ -21,14 +23,15 @@ const SUGGESTIONS = [
 
 const noopSubscribe = () => () => { };
 
-function Chat() {
+function Chat({ initialInput }: { initialInput: string }) {
     const [messages, setMessages] = useState<ChatMessage[]>(() => loadMessages());
-    const [input, setInput] = useState("");
+    const [input, setInput] = useState(initialInput);
     const [streaming, setStreaming] = useState(false);
     const [error, setError] = useState("");
     const [copied, setCopied] = useState<number | null>(null);
     const abortRef = useRef<AbortController | null>(null);
     const endRef = useRef<HTMLDivElement>(null);
+    const inputRef = useRef<HTMLTextAreaElement>(null);
 
     // Save the conversation once a reply has finished.
     useEffect(() => {
@@ -37,7 +40,7 @@ function Chat() {
 
     // Keep the newest text in view.
     useEffect(() => {
-        if (messages.length > 0) endRef.current?.scrollIntoView({ block: "end", behavior: "instant" });
+        if (messages.length > 0) endRef.current?.scrollIntoView({ block: "end" });
     }, [messages]);
 
     // Stop any reply that is still arriving when the page is left.
@@ -45,6 +48,17 @@ function Chat() {
         const ref = abortRef;
         return () => ref.current?.abort();
     }, []);
+
+    // Fill the box whenever the link carries a question: when the page opens, when the link
+    // changes, and when a kept-alive copy of this page is shown again.
+    useEffect(() => {
+        if (!initialInput) return;
+        const frame = window.requestAnimationFrame(() => {
+            setInput(initialInput);
+            inputRef.current?.focus();
+        });
+        return () => window.cancelAnimationFrame(frame);
+    }, [initialInput]);
 
     async function send(raw: string, base: ChatMessage[] = messages) {
         const text = raw.trim();
@@ -196,18 +210,21 @@ function Chat() {
                                         <p className="text-sm text-slate-500">Thinking…</p>
                                     )}
                                     {m.content && !(streaming && i === messages.length - 1) && (
-                                        <button
-                                            type="button"
-                                            onClick={() => copy(i, m.content)}
-                                            className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-slate-900"
-                                        >
-                                            {copied === i ? (
-                                                <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                                            ) : (
-                                                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                                            )}
-                                            {copied === i ? "Copied" : "Copy"}
-                                        </button>
+                                        <>
+                                            <button
+                                                type="button"
+                                                onClick={() => copy(i, m.content)}
+                                                className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-slate-900"
+                                            >
+                                                {copied === i ? (
+                                                    <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                                                ) : (
+                                                    <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                                                )}
+                                                {copied === i ? "Copied" : "Copy"}
+                                            </button>
+                                            <HandoffButtons text={m.content} />
+                                        </>
                                     )}
                                 </div>
                             </div>
@@ -238,6 +255,7 @@ function Chat() {
                     </label>
                     <textarea
                         id="chat-input"
+                        ref={inputRef}
                         value={input}
                         onChange={(e) => setInput(e.target.value)}
                         onKeyDown={(e) => {
@@ -280,12 +298,25 @@ function Chat() {
     );
 }
 
+const placeholder = (
+    <div className="h-72 animate-pulse rounded-3xl bg-slate-100" aria-hidden="true" />
+);
+
 // The saved conversation lives in this browser, so the chat is shown only after the page has
-// loaded there. That avoids a mismatch between the server page and the saved messages.
-export default function ChatPanel() {
+// loaded there. The starting message comes from the link, for example from "Explain it".
+function ChatWithLink() {
+    const params = useSearchParams();
+    const question = params.get("q")?.slice(0, 500) ?? "";
     const ready = useSyncExternalStore(noopSubscribe, () => true, () => false);
-    if (!ready) {
-        return <div className="h-72 animate-pulse rounded-3xl bg-slate-100" aria-hidden="true" />;
-    }
-    return <Chat />;
+
+    if (!ready) return placeholder;
+    return <Chat initialInput={question} />;
+}
+
+export default function ChatPanel() {
+    return (
+        <Suspense fallback={placeholder}>
+            <ChatWithLink />
+        </Suspense>
+    );
 }

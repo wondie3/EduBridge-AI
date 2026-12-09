@@ -22,7 +22,7 @@ export const metadata: Metadata = {
   description: "Turn class material into notes, quizzes, and study insights.",
 };
 
-const themeScript = `(function(){try{var t=localStorage.getItem("edubridge:theme");var d=t==="dark"||((t===null||t==="system")&&window.matchMedia("(prefers-color-scheme: dark)").matches);if(d){document.documentElement.classList.add("dark");}document.documentElement.style.colorScheme=d?"dark":"light";}catch(e){}})();`;
+const themeScript = `(function(){try{var t=localStorage.getItem("edubridge:theme:v2");var d=t==="dark"||(t==="system"&&window.matchMedia("(prefers-color-scheme: dark)").matches);if(d){document.documentElement.classList.add("dark");}document.documentElement.style.colorScheme=d?"dark":"light";}catch(e){}})();`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

@@ -71,3 +71,29 @@ export function downloadTextFile(fileName: string, text: string) {
     link.remove();
     URL.revokeObjectURL(url);
 }
+// Removes empty items left over after editing.
+export function cleanNotes(n: SmartNotes): SmartNotes {
+    const t = (s: string) => s.trim();
+    return {
+        title: t(n.title).slice(0, 200) || "Untitled notes",
+        summary: t(n.summary),
+        outline: n.outline
+            .map((o) => ({ ...o, heading: t(o.heading), points: o.points.map(t).filter(Boolean) }))
+            .filter((o) => o.heading || o.points.length > 0),
+        keyConcepts: n.keyConcepts
+            .map((c) => ({ ...c, term: t(c.term), explanation: t(c.explanation) }))
+            .filter((c) => c.term),
+        formulas: n.formulas
+            .map((f) => ({ ...f, name: t(f.name), formula: t(f.formula), meaning: t(f.meaning) }))
+            .filter((f) => f.name || f.formula),
+        connections: n.connections
+            .map((c) => ({ ...c, ideas: t(c.ideas), explanation: t(c.explanation) }))
+            .filter((c) => c.ideas),
+        examFocus: n.examFocus
+            .map((e) => ({ ...e, topic: t(e.topic), why: t(e.why) }))
+            .filter((e) => e.topic),
+        reviewQuestions: n.reviewQuestions
+            .map((q) => ({ ...q, question: t(q.question), answer: t(q.answer) }))
+            .filter((q) => q.question),
+    };
+}

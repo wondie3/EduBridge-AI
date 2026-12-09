@@ -1,11 +1,12 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Monitor, Moon, Sun } from "lucide-react";
-import { setTheme, useTheme, type ThemeChoice } from "@/lib/theme";
-import { savePrefs, usePrefs, type Prefs, type TutorStyle } from "@/lib/prefs";
-import { clearHistory, useQuizHistory } from "@/lib/history";
+import DeleteAccount from "@/components/DeleteAccount";
 import SignOutButton from "@/components/SignOutButton";
+import { clearHistory, useQuizHistory } from "@/lib/history";
+import { savePrefs, usePrefs, type Prefs, type TutorStyle } from "@/lib/prefs";
+import { setTheme, useTheme, type ThemeChoice } from "@/lib/theme";
 
 function Section({
     title,
@@ -54,8 +55,8 @@ function Segmented<T extends string | number>({
                             aria-checked={active}
                             onClick={() => onChange(o.value)}
                             className={`flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-colors ${active
-                                ? "bg-surface text-indigo-700 shadow-sm"
-                                : "text-slate-600 hover:text-slate-900"
+                                    ? "bg-surface text-indigo-700 shadow-sm"
+                                    : "text-slate-600 hover:text-slate-900"
                                 }`}
                         >
                             {o.icon}
@@ -72,6 +73,8 @@ export default function SettingsPanel() {
     const theme = useTheme();
     const prefs = usePrefs();
     const { attempts, ready } = useQuizHistory();
+    const [exporting, setExporting] = useState(false);
+    const [dataError, setDataError] = useState("");
 
     if (theme === null || prefs === null || !ready) {
         return <div className="h-96 animate-pulse rounded-2xl bg-slate-100" aria-hidden="true" />;
@@ -79,30 +82,47 @@ export default function SettingsPanel() {
 
     const update = (patch: Partial<Prefs>) => savePrefs({ ...prefs, ...patch });
 
-    const handleExport = () => {
-        const payload = {
-            exportedAt: new Date().toISOString(),
-            preferences: prefs,
-            quizHistory: attempts,
-        };
-        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = "edubridge-data.json";
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        URL.revokeObjectURL(url);
-    };
-
-    const handleClear = () => {
-        if (window.confirm("Clear all quiz history from your account? This can't be undone.")) {
-            clearHistory().catch(() =>
-                window.alert("Couldn't clear your history. Please try again."),
-            );
+    async function handleExport() {
+        setExporting(true);
+        setDataError("");
+        try {
+            const res = await fetch("/api/account/export");
+            const data = await res.json().catch(() => null);
+            if (!res.ok || !data) {
+                throw new Error(
+                    typeof data?.error === "string" ? data.error : "Couldn't prepare your data.",
+                );
+            }
+            const payload = { ...data, preferences: prefs };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = "edubridge-data.json";
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            URL.revokeObjectURL(url);
+        } catch (e) {
+            setDataError(e instanceof Error ? e.message : "Couldn't prepare your data.");
+        } finally {
+            setExporting(false);
         }
-    };
+    }
+
+    async function handleClear() {
+        if (
+            !window.confirm("Delete all your quiz history from your account? This can't be undone.")
+        ) {
+            return;
+        }
+        setDataError("");
+        try {
+            await clearHistory();
+        } catch (e) {
+            setDataError(e instanceof Error ? e.message : "Couldn't clear your quiz history.");
+        }
+    }
 
     return (
         <div className="space-y-6">
@@ -151,15 +171,16 @@ export default function SettingsPanel() {
 
             <Section
                 title="Your data"
-                description={`${attempts.length} quiz${attempts.length === 1 ? "" : "zes"} saved to your account.`}
+                description={`${attempts.length} quiz${attempts.length === 1 ? "" : "zes"} saved to your account. Download a copy of everything saved to your account, or clear your quiz history.`}
             >
                 <div className="flex flex-wrap gap-3">
                     <button
                         type="button"
                         onClick={handleExport}
-                        className="rounded-xl border border-slate-300 bg-surface px-4 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100"
+                        disabled={exporting}
+                        className="rounded-xl border border-slate-300 bg-surface px-4 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60"
                     >
-                        Download my data
+                        {exporting ? "Preparing…" : "Download my data"}
                     </button>
                     <button
                         type="button"
@@ -170,25 +191,32 @@ export default function SettingsPanel() {
                         Clear quiz history
                     </button>
                 </div>
+                {dataError && (
+                    <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">
+                        {dataError}
+                    </p>
+                )}
             </Section>
 
-            <Section title="Privacy" description="What happens to the things you paste.">
+            <Section title="Privacy" description="What happens to the things you paste and save.">
                 <ul className="list-disc space-y-2 pl-5 text-sm text-slate-700">
                     <li>
-                        Text you paste is sent to Google&apos;s Gemini AI to create notes, answers, and
-                        quizzes. Please don&apos;t paste private or sensitive information.
+                        Text you paste or upload is sent to Google&apos;s Gemini AI to create notes, answers,
+                        quizzes, and flashcards. Please don&apos;t paste private or sensitive information.
                     </li>
                     <li>
-                        Your quiz history is saved to your account. Your preferences (theme, quiz length, tutor settings) stay in this browser.
+                        Saved to your account, where only you can read it: your quiz history, saved notes, the
+                        text of files in your Library (not the original files), flashcard decks and your review
+                        schedule, and your learning profile (subjects, goals, weekly target, and answer
+                        language).
                     </li>
                     <li>
-                        Files you save to your Library are stored in your account (as extracted text, not the
-                        original file) until you delete them. Uploaded files are read by our server, and the
-                        text is sent to Gemini only when you run a tool.
+                        Kept only in this browser: your theme and study preferences, your AI Chat conversation,
+                        and the ticks on your planner.
                     </li>
                     <li>
-                        Your AI Chat conversation is saved in this browser until you start a new chat. Each
-                        message is sent to Gemini to get a reply.
+                        You can download everything saved to your account, or delete your account and all of
+                        it, on this page.
                     </li>
                 </ul>
             </Section>
@@ -196,11 +224,10 @@ export default function SettingsPanel() {
             <Section title="Account" description="Manage your session.">
                 <div className="flex flex-wrap items-center gap-4">
                     <SignOutButton />
-                    <p className="text-xs text-slate-500">
-                        Deleting your account from inside the app isn&apos;t available yet.
-                    </p>
                 </div>
             </Section>
+
+            <DeleteAccount />
         </div>
     );
 }

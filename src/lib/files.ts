@@ -54,4 +54,5 @@ export type LibraryDoc = {
     charCount: number;
     truncated: boolean;
     createdAt: string;
+    subject: string | null;
 };

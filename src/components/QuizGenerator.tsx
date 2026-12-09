@@ -2,7 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import MaterialSources from "@/components/MaterialSources";
+import FocusFromUrl from "@/components/FocusFromUrl";
+import { useLearningProfile } from "@/lib/profile-store";
 import SlowHint from "@/components/SlowHint";
+import MistakeExplainer from "@/components/MistakeExplainer";
 import { usePrefs } from "@/lib/prefs";
 import { buildAttempt, saveAttempt, type QuizAttempt } from "@/lib/history";
 import {
@@ -39,7 +42,7 @@ type GradeItem = {
 function normalizeAnswer(value: string): string {
     return value
         .toLowerCase()
-        .replace(/[^a-z0-9\u00c0-\u024f\u0400-\u04ff\u1200-\u137f\s]/g, " ")
+        .replace(/[^a-z0-9\u00c0-\u024f\u0400-\u04ff\u1200-\u135f\u1369-\u137c\s]/g, " ")
         .replace(/\b(the|a|an)\b/g, " ")
         .replace(/\s+/g, " ")
         .trim();
@@ -75,6 +78,29 @@ const totalSeconds = (quiz: Quiz) =>
 
 const typeLabel = (type: QuestionType) =>
     QUESTION_TYPES.find((t) => t.value === type)?.label ?? type;
+
+// How the student's answer and the correct answer read in plain words.
+function describeAnswer(q: QuizQuestion, answer: Answer | undefined): string {
+    if (answer === undefined || (typeof answer === "string" && !answer.trim())) {
+        return "(no answer)";
+    }
+    if (q.type === "mcq") return typeof answer === "number" ? (q.options[answer] ?? "(no answer)") : "(no answer)";
+    if (q.type === "truefalse") return answer === 0 ? "True" : answer === 1 ? "False" : "(no answer)";
+    return String(answer);
+}
+
+function describeCorrect(q: QuizQuestion): string {
+    switch (q.type) {
+        case "mcq":
+            return q.options[q.correctIndex];
+        case "truefalse":
+            return q.correctIndex === 0 ? "True" : "False";
+        case "fillblank":
+            return q.acceptedAnswers.join(" / ");
+        case "short":
+            return q.modelAnswer;
+    }
+}
 
 async function gradeShortAnswers(
     items: GradeItem[],
@@ -117,12 +143,16 @@ export default function QuizGenerator() {
     const [difficulty, setDifficulty] = useState<DifficultyChoice>("mixed");
     const [focus, setFocus] = useState("");
     const [timed, setTimed] = useState(false);
+    const { profile } = useLearningProfile();
+    const [subject, setSubject] = useState("");
+    const activeSubject = profile.subjects.includes(subject) ? subject : "";
 
     const [quiz, setQuiz] = useState<Quiz | null>(null);
     const [answers, setAnswers] = useState<Record<number, Answer>>({});
     const [phase, setPhase] = useState<Phase>("setup");
     const [results, setResults] = useState<Results | null>(null);
     const [error, setError] = useState("");
+    const [notice, setNotice] = useState("");
     const [loading, setLoading] = useState(false);
     const [deadline, setDeadline] = useState<number | null>(null);
     const [remaining, setRemaining] = useState(0);
@@ -173,6 +203,7 @@ export default function QuizGenerator() {
             if (!res.ok) throw new Error(data.error ?? "Something went wrong.");
 
             const next: Quiz = data.quiz;
+            setNotice(typeof data.notice === "string" ? data.notice : "");
             setQuiz(next);
             setAnswers({});
             setResults(null);
@@ -244,7 +275,7 @@ export default function QuizGenerator() {
             }
         }
 
-        const attempt = buildAttempt(quiz, points);
+        const attempt = buildAttempt(quiz, points, activeSubject || undefined);
         if (attempt.total > 0) saveAttempt(attempt);
         setResults({ attempt, points, feedback, gradingNote });
         setPhase("done");
@@ -406,6 +437,17 @@ export default function QuizGenerator() {
                         {q.explanation}
                     </p>
                 )}
+
+                {done && typeof points === "number" && points < 1 && (
+                    <MistakeExplainer
+                        material={material}
+                        question={q.question}
+                        studentAnswer={describeAnswer(q, answer)}
+                        correctAnswer={describeCorrect(q)}
+                        explanation={q.explanation}
+                        feedback={results?.feedback[qi]}
+                    />
+                )}
             </fieldset>
         );
     }
@@ -472,8 +514,8 @@ export default function QuizGenerator() {
                                     <label
                                         key={t.value}
                                         className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-sm ${checked
-                                                ? "border-indigo-500 bg-indigo-50 text-indigo-700"
-                                                : "border-slate-300 text-slate-700 hover:bg-slate-50"
+                                            ? "border-indigo-500 bg-indigo-50 text-indigo-700"
+                                            : "border-slate-300 text-slate-700 hover:bg-slate-50"
                                             }`}
                                     >
                                         <input
@@ -493,6 +535,30 @@ export default function QuizGenerator() {
                             </p>
                         )}
                     </fieldset>
+                    {profile.subjects.length > 0 && (
+                        <div className="mt-5">
+                            <label htmlFor="subject" className="block text-sm font-medium text-slate-700">
+                                Subject <span className="text-slate-500">(optional)</span>
+                            </label>
+                            <select
+                                id="subject"
+                                value={activeSubject}
+                                onChange={(e) => setSubject(e.target.value)}
+                                className="mt-2 w-full rounded-lg border border-slate-300 bg-surface px-3 py-2 text-sm text-slate-900"
+                            >
+                                <option value="">No subject</option>
+                                {profile.subjects.map((s) => (
+                                    <option key={s} value={s}>
+                                        {s}
+                                    </option>
+                                ))}
+                            </select>
+                            <p className="mt-1 text-xs text-slate-500">
+                                Your results are grouped by subject in your progress.
+                            </p>
+                        </div>
+                    )}
+                    <FocusFromUrl onFocus={setFocus} onSubject={setSubject} />
 
                     <div className="mt-5">
                         <label htmlFor="focus" className="block text-sm font-medium text-slate-700">
@@ -560,11 +626,17 @@ export default function QuizGenerator() {
                         </p>
                     )}
 
+                    {notice && (
+                        <p role="status" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-800">
+                            {notice}
+                        </p>
+                    )}
+
                     {phase === "taking" && deadline !== null && (
                         <div
                             className={`sticky top-[5.5rem] z-20 flex items-center justify-between rounded-2xl border px-4 py-3 text-sm font-semibold backdrop-blur-xl ${remaining <= 60
-                                    ? "border-red-300 bg-red-50 text-red-700"
-                                    : "border-edge bg-surface/85 text-slate-800"
+                                ? "border-red-300 bg-red-50 text-red-700"
+                                : "border-edge bg-surface/85 text-slate-800"
                                 }`}
                         >
                             <span>Time left</span>

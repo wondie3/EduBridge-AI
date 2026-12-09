@@ -1,46 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Download, Printer, RefreshCw } from "lucide-react";
+import { useState } from "react";
+import Link from "next/link";
 import MaterialSources from "@/components/MaterialSources";
 import SlowHint from "@/components/SlowHint";
+import NotesView from "@/components/NotesView";
+import ExportButtons from "@/components/ExportButtons";
+import NotesToFlashcards from "@/components/NotesToFlashcards";
+import SubjectPicker from "@/components/SubjectPicker";
 import type { SmartNotes } from "@/lib/notes-types";
-import { NOTES_MODES, SECTION_LABELS, type NotesMode, type SectionKey } from "@/lib/notes-modes";
-import { downloadTextFile, fileNameFor, notesToMarkdown } from "@/lib/notes-export";
+import { NOTES_MODES, type NotesMode, type SectionKey } from "@/lib/notes-modes";
+import { createSavedNote, updateSavedNote } from "@/lib/saved-notes-client";
 
-function SourceChip({ source }: { source: string }) {
-    if (!source.trim()) return null;
-    return (
-        <span className="shrink-0 rounded-full bg-indigo-100 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-700">
-            {source}
-        </span>
-    );
-}
-function SectionHeader({
-    section,
-    regenerating,
-    onRegenerate,
-}: {
-    section: SectionKey;
-    regenerating: SectionKey | null;
-    onRegenerate: (section: SectionKey) => void;
-}) {
-    const busy = regenerating === section;
-    return (
-        <div className="flex items-center justify-between gap-3">
-            <h3 className="text-lg font-semibold text-slate-900">{SECTION_LABELS[section]}</h3>
-            <button
-                type="button"
-                onClick={() => onRegenerate(section)}
-                disabled={regenerating !== null}
-                className="no-print inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-                <RefreshCw className={`h-3.5 w-3.5 ${busy ? "animate-spin" : ""}`} aria-hidden="true" />
-                {busy ? "Regenerating…" : "Regenerate"}
-            </button>
-        </div>
-    );
-}
 export default function NotesGenerator() {
     const [material, setMaterial] = useState("");
     const [mode, setMode] = useState<NotesMode>("detailed");
@@ -52,46 +23,25 @@ export default function NotesGenerator() {
     const [regenerating, setRegenerating] = useState<SectionKey | null>(null);
     const [regenError, setRegenError] = useState("");
 
-    // Printing: always print in light colours and show the review answers.
-    useEffect(() => {
-        let wasDark = false;
-        let opened: HTMLDetailsElement[] = [];
-
-        const before = () => {
-            const root = document.documentElement;
-            wasDark = root.classList.contains("dark");
-            if (wasDark) root.classList.remove("dark");
-            opened = Array.from(
-                document.querySelectorAll<HTMLDetailsElement>("#notes-print details"),
-            ).filter((d) => !d.open);
-            opened.forEach((d) => {
-                d.open = true;
-            });
-        };
-        const after = () => {
-            if (wasDark) document.documentElement.classList.add("dark");
-            wasDark = false;
-            opened.forEach((d) => {
-                d.open = false;
-            });
-            opened = [];
-        };
-
-        window.addEventListener("beforeprint", before);
-        window.addEventListener("afterprint", after);
-        return () => {
-            window.removeEventListener("beforeprint", before);
-            window.removeEventListener("afterprint", after);
-            after();
-        };
-    }, []);
+    // Saving: "version" changes when a section is regenerated or the subject changes,
+    // so the saved copy can be updated.
+    const [subject, setSubject] = useState<string | null>(null);
+    const [version, setVersion] = useState(0);
+    const [savedId, setSavedId] = useState<string | null>(null);
+    const [savedVersion, setSavedVersion] = useState<number | null>(null);
+    const [saving, setSaving] = useState(false);
+    const [saveError, setSaveError] = useState("");
 
     async function handleGenerate() {
         setLoading(true);
         setError("");
         setRegenError("");
+        setSaveError("");
         setNotes(null);
         setGenerated(null);
+        setSavedId(null);
+        setSavedVersion(null);
+        setVersion(0);
         try {
             const res = await fetch("/api/notes", {
                 method: "POST",
@@ -127,6 +77,7 @@ export default function NotesGenerator() {
             const data = await res.json();
             if (!res.ok) throw new Error(data.error ?? "Something went wrong.");
             setNotes((prev) => (prev ? { ...prev, [section]: data.value } : prev));
+            setVersion((v) => v + 1);
         } catch (e) {
             setRegenError(e instanceof Error ? e.message : "Something went wrong.");
         } finally {
@@ -134,9 +85,32 @@ export default function NotesGenerator() {
         }
     }
 
-
+    async function handleSave() {
+        if (!notes || !generated) return;
+        setSaving(true);
+        setSaveError("");
+        try {
+            if (savedId) {
+                await updateSavedNote(savedId, { notes, subject });
+            } else {
+                const saved = await createSavedNote({
+                    title: notes.title,
+                    mode: generated.mode,
+                    notes,
+                    subject,
+                });
+                setSavedId(saved.id);
+            }
+            setSavedVersion(version);
+        } catch (e) {
+            setSaveError(e instanceof Error ? e.message : "Couldn't save these notes.");
+        } finally {
+            setSaving(false);
+        }
+    }
 
     const modeLabel = NOTES_MODES.find((m) => m.value === generated?.mode)?.label ?? "";
+    const isSaved = savedId !== null && savedVersion === version;
 
     return (
         <div className="space-y-8">
@@ -169,8 +143,8 @@ export default function NotesGenerator() {
                                     aria-checked={active}
                                     onClick={() => setMode(m.value)}
                                     className={`rounded-xl border p-3 text-left transition-colors ${active
-                                        ? "border-indigo-500 bg-indigo-50"
-                                        : "border-slate-300 hover:bg-slate-50"
+                                            ? "border-indigo-500 bg-indigo-50"
+                                            : "border-slate-300 hover:bg-slate-50"
                                         }`}
                                 >
                                     <span
@@ -206,176 +180,71 @@ export default function NotesGenerator() {
             {notes && (
                 <div className="space-y-4">
                     <div className="no-print flex flex-wrap items-center justify-between gap-3">
-                        <p className="text-sm text-slate-600">
-                            Style: <span className="font-medium text-slate-900">{modeLabel}</span>
-                        </p>
+                        <div className="flex flex-wrap items-center gap-3">
+                            <p className="text-sm text-slate-600">
+                                Style: <span className="font-medium text-slate-900">{modeLabel}</span>
+                            </p>
+                            <div className="w-44">
+                                <SubjectPicker
+                                    id="notes-subject"
+                                    compact
+                                    value={subject}
+                                    onChange={(s) => {
+                                        setSubject(s);
+                                        setVersion((v) => v + 1);
+                                    }}
+                                />
+                            </div>
+                        </div>
                         <div className="flex flex-wrap gap-2">
                             <button
                                 type="button"
-                                onClick={() => window.print()}
-                                className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-surface px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100"
+                                onClick={handleSave}
+                                disabled={saving || isSaved}
+                                className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
                             >
-                                <Printer className="h-4 w-4" aria-hidden="true" />
-                                Export PDF
+                                {saving
+                                    ? "Saving…"
+                                    : isSaved
+                                        ? "Saved"
+                                        : savedId
+                                            ? "Update saved notes"
+                                            : "Save to my notes"}
                             </button>
-                            <button
-                                type="button"
-                                onClick={() =>
-                                    downloadTextFile(fileNameFor(notes.title), notesToMarkdown(notes))
-                                }
-                                className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-surface px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100"
-                            >
-                                <Download className="h-4 w-4" aria-hidden="true" />
-                                Download .md
-                            </button>
+                            <NotesToFlashcards notes={notes} />
+                            <ExportButtons notes={notes} />
                         </div>
                     </div>
 
+                    {isSaved && savedId && (
+                        <p role="status" className="no-print text-sm text-emerald-800">
+                            Saved.{" "}
+                            <Link
+                                href={`/notes/saved/${savedId}`}
+                                className="font-medium text-indigo-700 hover:underline"
+                            >
+                                Open it
+                            </Link>{" "}
+                            or find it in{" "}
+                            <Link href="/library?tab=notes" className="font-medium text-indigo-700 hover:underline">
+                                Library, Saved notes
+                            </Link>
+                            .
+                        </p>
+                    )}
+
+                    {saveError && (
+                        <p role="alert" className="no-print rounded-xl bg-red-50 p-3 text-sm text-red-700">
+                            {saveError}
+                        </p>
+                    )}
                     {regenError && (
                         <p role="alert" className="no-print rounded-xl bg-red-50 p-3 text-sm text-red-700">
                             {regenError}
                         </p>
                     )}
 
-                    <article id="notes-print" className="space-y-6" aria-live="polite">
-                        <section className="rounded-2xl border border-slate-200 bg-surface p-6 shadow-sm">
-                            <h2 className="text-2xl font-semibold text-slate-900">{notes.title}</h2>
-                            <div className="mt-3">
-                                <SectionHeader section="summary" regenerating={regenerating} onRegenerate={regenerate} />
-                                <p className="mt-2 whitespace-pre-line text-slate-700">{notes.summary}</p>
-                            </div>
-                        </section>
-
-                        {notes.examFocus.length > 0 && (
-                            <section>
-                                <SectionHeader section="examFocus" regenerating={regenerating} onRegenerate={regenerate} />
-                                <div className="mt-3 space-y-3">
-                                    {notes.examFocus.map((e, i) => (
-                                        <div
-                                            key={i}
-                                            className="rounded-2xl bg-amber-50 p-5 print:break-inside-avoid print:border print:border-slate-300"
-                                        >
-                                            <div className="flex items-start justify-between gap-3">
-                                                <p className="font-semibold text-amber-900">{e.topic}</p>
-                                                <SourceChip source={e.source} />
-                                            </div>
-                                            <p className="mt-1 text-sm text-slate-700">{e.why}</p>
-                                        </div>
-                                    ))}
-                                    <p className="text-xs text-slate-500">
-                                        These are revision priorities based on your material, not predictions of the
-                                        real exam.
-                                    </p>
-                                </div>
-                            </section>
-                        )}
-
-                        {notes.keyConcepts.length > 0 && (
-                            <section>
-                                <SectionHeader section="keyConcepts" regenerating={regenerating} onRegenerate={regenerate} />
-                                <div className="mt-3 grid gap-4 sm:grid-cols-2">
-                                    {notes.keyConcepts.map((c, i) => (
-                                        <div
-                                            key={i}
-                                            className="rounded-2xl bg-indigo-50 p-5 print:break-inside-avoid print:border print:border-slate-300"
-                                        >
-                                            <div className="flex items-start justify-between gap-3">
-                                                <p className="font-semibold text-indigo-900">{c.term}</p>
-                                                <SourceChip source={c.source} />
-                                            </div>
-                                            <p className="mt-1 text-sm text-slate-700">{c.explanation}</p>
-                                        </div>
-                                    ))}
-                                </div>
-                            </section>
-                        )}
-
-                        {notes.formulas.length > 0 && (
-                            <section>
-                                <SectionHeader section="formulas" regenerating={regenerating} onRegenerate={regenerate} />
-                                <div className="mt-3 grid gap-4 sm:grid-cols-2">
-                                    {notes.formulas.map((f, i) => (
-                                        <div
-                                            key={i}
-                                            className="rounded-2xl border border-slate-200 bg-surface p-5 shadow-sm print:break-inside-avoid"
-                                        >
-                                            <div className="flex items-start justify-between gap-3">
-                                                <p className="font-semibold text-slate-900">{f.name}</p>
-                                                <SourceChip source={f.source} />
-                                            </div>
-                                            <p className="mt-2 rounded-lg bg-slate-100 px-3 py-2 font-mono text-sm text-slate-900">
-                                                {f.formula}
-                                            </p>
-                                            <p className="mt-2 text-sm text-slate-700">{f.meaning}</p>
-                                        </div>
-                                    ))}
-                                </div>
-                            </section>
-                        )}
-
-                        {notes.connections.length > 0 && (
-                            <section>
-                                <SectionHeader section="connections" regenerating={regenerating} onRegenerate={regenerate} />
-                                <div className="mt-3 space-y-4">
-                                    {notes.connections.map((c, i) => (
-                                        <div
-                                            key={i}
-                                            className="rounded-2xl bg-violet-50 p-5 print:break-inside-avoid print:border print:border-slate-300"
-                                        >
-                                            <p className="font-semibold text-violet-900">{c.ideas}</p>
-                                            <p className="mt-1 text-sm text-slate-700">{c.explanation}</p>
-                                        </div>
-                                    ))}
-                                </div>
-                            </section>
-                        )}
-
-                        {notes.outline.length > 0 && (
-                            <section>
-                                <SectionHeader section="outline" regenerating={regenerating} onRegenerate={regenerate} />
-                                <div className="mt-3 space-y-4">
-                                    {notes.outline.map((o, i) => (
-                                        <div
-                                            key={i}
-                                            className="rounded-2xl border border-slate-200 bg-surface p-5 shadow-sm print:break-inside-avoid"
-                                        >
-                                            <div className="flex items-start justify-between gap-3">
-                                                <p className="font-semibold text-slate-900">{o.heading}</p>
-                                                <SourceChip source={o.source} />
-                                            </div>
-                                            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-700">
-                                                {o.points.map((p, j) => (
-                                                    <li key={j}>{p}</li>
-                                                ))}
-                                            </ul>
-                                        </div>
-                                    ))}
-                                </div>
-                            </section>
-                        )}
-
-                        {notes.reviewQuestions.length > 0 && (
-                            <section className="rounded-2xl bg-sky-50 p-6 print:border print:border-slate-300">
-                                <SectionHeader section="reviewQuestions" regenerating={regenerating} onRegenerate={regenerate} />
-                                <ol className="mt-4 list-decimal space-y-4 pl-5 text-sm text-slate-800">
-                                    {notes.reviewQuestions.map((q, i) => (
-                                        <li key={i} className="print:break-inside-avoid">
-                                            <p className="font-medium">{q.question}</p>
-                                            <details className="mt-2 rounded-xl bg-surface p-3">
-                                                <summary className="cursor-pointer text-sm font-medium text-indigo-700">
-                                                    Check your answer
-                                                </summary>
-                                                <p className="mt-2 text-slate-700">{q.answer}</p>
-                                                <p className="mt-2 text-xs text-slate-500">Covered in: {q.sectionRef}</p>
-                                            </details>
-                                        </li>
-                                    ))}
-                                </ol>
-                            </section>
-                        )}
-
-                        <p className="hidden text-xs text-slate-500 print:block">Made with EduBridge AI</p>
-                    </article>
+                    <NotesView notes={notes} regenerating={regenerating} onRegenerate={regenerate} />
                 </div>
             )}
         </div>

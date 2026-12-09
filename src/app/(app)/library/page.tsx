@@ -1,5 +1,5 @@
 import PageHeader from "@/components/PageHeader";
-import LibraryManager from "@/components/LibraryManager";
+import LibraryTabs from "@/components/LibraryTabs";
 
 export default function LibraryPage() {
     return (
@@ -7,10 +7,10 @@ export default function LibraryPage() {
             <PageHeader
                 eyebrow="Library"
                 title="Your library"
-                description="Save your study files once, then use them in Smart Notes, the AI Tutor, and Quizzes."
+                description="Your study files and saved notes, ready to use in Smart Notes, the AI Tutor, and Quizzes."
             />
             <div className="mt-8">
-                <LibraryManager />
+                <LibraryTabs />
             </div>
         </main>
     );

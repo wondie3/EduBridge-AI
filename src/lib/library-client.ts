@@ -103,3 +103,13 @@ export async function deleteDoc(id: string): Promise<void> {
     const res = await fetch(`/api/library/${id}`, { method: "DELETE" });
     if (!res.ok) throw failure(res, await readJson(res), "Couldn't delete this file.");
 }
+export async function setDocSubject(id: string, subject: string | null): Promise<LibraryDoc> {
+    const res = await fetch(`/api/library/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ subject }),
+    });
+    const data = await readJson(res);
+    if (!res.ok) throw failure(res, data, "Couldn't change the subject.");
+    return (data as { document: LibraryDoc }).document;
+}

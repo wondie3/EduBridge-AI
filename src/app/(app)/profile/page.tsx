@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import PageHeader from "@/components/PageHeader";
 import ProfileCard from "@/components/ProfileCard";
 import ProfileStats from "@/components/ProfileStats";
+import LearningProfileEditor from "@/components/LearningProfileEditor";
 
 export default function ProfilePage() {
     return (
@@ -18,6 +19,7 @@ export default function ProfilePage() {
                 >
                     <ProfileCard />
                 </Suspense>
+                <LearningProfileEditor />
 
                 <section aria-labelledby="study-data-heading">
                     <h2 id="study-data-heading" className="mb-4 text-lg font-semibold text-slate-900">

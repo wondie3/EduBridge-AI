@@ -1,5 +1,6 @@
 import InsightsDashboard from "@/components/InsightsDashboard";
 import LegacyHistoryBanner from "@/components/LegacyHistoryBanner";
+import StudyNext from "@/components/StudyNext";
 
 export default function InsightsPage() {
     return (
@@ -11,6 +12,9 @@ export default function InsightsPage() {
             <p className="mt-3 text-slate-600">
                 Built from your quiz results, so you can spend your study time where it counts.
             </p>
+            <div className="mt-8">
+                <StudyNext limit={6} hideWhenEmpty />
+            </div>
             <div className="mt-8">
                 <LegacyHistoryBanner />
                 <InsightsDashboard />

@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Pencil, Search, Trash2, Upload } from "lucide-react";
+import SubjectFilter from "@/components/SubjectFilter";
+import SubjectPicker from "@/components/SubjectPicker";
 import {
     ACCEPT_ATTRIBUTE,
     MAX_FILE_BYTES,
@@ -20,8 +22,11 @@ import {
     messageOf,
     renameDoc,
     saveToLibrary,
+    setDocSubject,
     uploadForExtraction,
 } from "@/lib/library-client";
+import { useLearningProfile } from "@/lib/profile-store";
+import { matchesSubject, subjectOptions } from "@/lib/subjects";
 
 type Group = "all" | "pdf" | "word" | "slides" | "text";
 
@@ -82,6 +87,7 @@ function Cover({ doc }: { doc: LibraryDoc }) {
 }
 
 export default function LibraryManager() {
+    const { profile } = useLearningProfile();
     const fileInput = useRef<HTMLInputElement>(null);
     const [docs, setDocs] = useState<LibraryDoc[] | null>(null);
     const [error, setError] = useState("");
@@ -91,6 +97,7 @@ export default function LibraryManager() {
     const [renameValue, setRenameValue] = useState("");
     const [query, setQuery] = useState("");
     const [group, setGroup] = useState<Group>("all");
+    const [subjectFilter, setSubjectFilter] = useState("");
 
     useEffect(() => {
         let cancelled = false;
@@ -151,6 +158,19 @@ export default function LibraryManager() {
         }
     }
 
+    async function changeSubject(doc: LibraryDoc, subject: string | null) {
+        setError("");
+        // Show the change straight away, and put it back if saving fails.
+        setDocs((prev) => prev?.map((d) => (d.id === doc.id ? { ...d, subject } : d)) ?? prev);
+        try {
+            const updated = await setDocSubject(doc.id, subject);
+            setDocs((prev) => prev?.map((d) => (d.id === doc.id ? updated : d)) ?? prev);
+        } catch (e) {
+            setDocs((prev) => prev?.map((d) => (d.id === doc.id ? doc : d)) ?? prev);
+            setError(messageOf(e));
+        }
+    }
+
     async function handleDelete(doc: LibraryDoc) {
         if (!window.confirm(`Delete "${doc.title}" from your library?`)) return;
         try {
@@ -163,13 +183,15 @@ export default function LibraryManager() {
 
     const maxMb = MAX_FILE_BYTES / (1024 * 1024);
     const q = query.trim().toLowerCase();
+    const subjectList = subjectOptions(profile.subjects, docs ?? []);
     const visible =
         docs?.filter(
             (d) =>
                 (group === "all" || groupOf(d.fileName) === group) &&
+                matchesSubject(d.subject, subjectFilter) &&
                 (!q || d.title.toLowerCase().includes(q) || (d.fileName ?? "").toLowerCase().includes(q)),
         ) ?? [];
-    const filtering = q !== "" || group !== "all";
+    const filtering = q !== "" || group !== "all" || subjectFilter !== "";
 
     return (
         <div
@@ -223,6 +245,12 @@ export default function LibraryManager() {
                         </button>
                     ))}
                 </div>
+                <SubjectFilter
+                    id="library-subject-filter"
+                    subjects={subjectList}
+                    value={subjectFilter}
+                    onChange={setSubjectFilter}
+                />
             </div>
 
             {error && (
@@ -320,6 +348,14 @@ export default function LibraryManager() {
                                     })}
                                     {doc.sizeBytes !== null ? ` · ${formatBytes(doc.sizeBytes)}` : ""}
                                 </p>
+                                <div className="mt-2">
+                                    <SubjectPicker
+                                        id={`subject-${doc.id}`}
+                                        compact
+                                        value={doc.subject}
+                                        onChange={(subject) => changeSubject(doc, subject)}
+                                    />
+                                </div>
                             </div>
 
                             <div className="mt-3 flex items-center justify-between gap-2">

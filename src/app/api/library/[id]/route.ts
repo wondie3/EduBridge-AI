@@ -1,5 +1,6 @@
 import { requireUser } from "@/lib/auth";
 import { LIST_COLUMNS, isUuid, toDoc, type DocRow } from "@/lib/library";
+import { clipSubject } from "@/lib/subjects";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -35,27 +36,37 @@ export async function PATCH(request: Request, { params }: Params) {
     const auth = await requireUser();
     if (!auth.ok) return auth.response;
 
-    let title = "";
+    let body: Record<string, unknown> = {};
     try {
-        const body = await request.json();
-        title = typeof body?.title === "string" ? body.title.trim().slice(0, 120) : "";
+        const parsed: unknown = await request.json();
+        if (typeof parsed === "object" && parsed !== null) body = parsed as Record<string, unknown>;
     } catch {
         return Response.json({ error: "Invalid request." }, { status: 400 });
     }
-    if (!title) {
-        return Response.json({ error: "Please enter a name." }, { status: 400 });
+
+    const update: { title?: string; subject?: string | null } = {};
+
+    if (typeof body.title === "string") {
+        const title = body.title.trim().slice(0, 120);
+        if (!title) return Response.json({ error: "Please enter a name." }, { status: 400 });
+        update.title = title;
+    }
+    if ("subject" in body) update.subject = clipSubject(body.subject);
+
+    if (update.title === undefined && update.subject === undefined) {
+        return Response.json({ error: "Nothing to update." }, { status: 400 });
     }
 
     const { data, error } = await auth.supabase
         .from("documents")
-        .update({ title })
+        .update(update)
         .eq("id", id)
         .select(LIST_COLUMNS)
         .maybeSingle();
 
     if (error) {
-        console.error("Library rename error:", error.message);
-        return Response.json({ error: "Couldn't rename this file." }, { status: 500 });
+        console.error("Library update error:", error.message);
+        return Response.json({ error: "Couldn't update this file." }, { status: 500 });
     }
     if (!data) return notFound();
     return Response.json({ document: toDoc(data as DocRow) });

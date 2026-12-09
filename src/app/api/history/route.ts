@@ -13,6 +13,7 @@ type Row = {
     total: number;
     topics: unknown;
     attempted_at: string;
+    subject: string | null;
 };
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
@@ -26,13 +27,14 @@ function toAttempt(row: Row) {
         score: Number(row.score),
         total: row.total,
         topics: isRecord(row.topics) ? row.topics : {},
+        ...(row.subject ? { subject: row.subject } : {}),
     };
 }
 
 // Checks one attempt from the browser and returns the row to store, or null if it is not valid.
 function parseAttempt(v: unknown) {
     if (!isRecord(v)) return null;
-    const { id, date, title, score, total, topics } = v;
+    const { id, date, title, score, total, topics, subject } = v;
 
     if (typeof id !== "string" || !isUuid(id)) return null;
     if (typeof date !== "string" || Number.isNaN(Date.parse(date))) return null;
@@ -62,7 +64,9 @@ function parseAttempt(v: unknown) {
         score: Math.round(score * 100) / 100,
         total,
         topics: clean,
+        subject: typeof subject === "string" && subject.trim() ? subject.trim().slice(0, 60) : null,
     };
+
 }
 
 export async function GET() {
@@ -71,7 +75,7 @@ export async function GET() {
 
     const { data, error } = await auth.supabase
         .from("quiz_attempts")
-        .select("id,title,score,total,topics,attempted_at")
+        .select("id,title,score,total,topics,attempted_at,subject")
         .order("attempted_at", { ascending: false })
         .limit(MAX_RETURN);
 

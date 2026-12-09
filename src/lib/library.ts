@@ -1,7 +1,7 @@
 import type { LibraryDoc } from "@/lib/files";
 
 export const LIST_COLUMNS =
-    "id,title,file_name,mime_type,size_bytes,char_count,truncated,created_at";
+    "id,title,file_name,mime_type,size_bytes,char_count,truncated,created_at,subject";
 
 export type DocRow = {
     id: string;
@@ -12,6 +12,7 @@ export type DocRow = {
     char_count: number;
     truncated: boolean;
     created_at: string;
+    subject: string | null;
 };
 
 export function toDoc(row: DocRow): LibraryDoc {
@@ -24,6 +25,7 @@ export function toDoc(row: DocRow): LibraryDoc {
         charCount: row.char_count,
         truncated: row.truncated,
         createdAt: row.created_at,
+        subject: row.subject ?? null,
     };
 }
 

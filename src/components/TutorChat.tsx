@@ -145,7 +145,13 @@ export default function TutorChat() {
     return (
         <div className="space-y-6">
             <section className="rounded-2xl border border-slate-200 bg-surface p-6 shadow-sm">
-                <MaterialSources value={material} onLoad={setMaterial} />
+                <MaterialSources
+                    value={material}
+                    onLoad={setMaterial}
+                    onHandoff={(handoff) => {
+                        if (handoff.question) setInput(handoff.question);
+                    }}
+                />
                 <label htmlFor="material" className="block text-sm font-medium text-slate-700">
                     Your study material
                 </label>
@@ -275,8 +281,8 @@ export default function TutorChat() {
                             onClick={() => setCheckMode((v) => !v)}
                             disabled={!materialReady}
                             className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${checkMode
-                                    ? "border-indigo-500 bg-indigo-600 text-white"
-                                    : "border-slate-300 bg-surface text-slate-700 hover:bg-slate-100"
+                                ? "border-indigo-500 bg-indigo-600 text-white"
+                                : "border-slate-300 bg-surface text-slate-700 hover:bg-slate-100"
                                 }`}
                         >
                             Check my answer

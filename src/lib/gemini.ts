@@ -1,4 +1,5 @@
 import { GoogleGenAI, type GenerateContentParameters } from "@google/genai";
+import { languageRule, readLanguage } from "@/lib/language";
 
 // Pauses before retry 1 and retry 2 (a little random jitter is added).
 const RETRY_DELAYS_MS = [700, 1800];
@@ -43,12 +44,25 @@ export async function withRetry<T>(run: () => Promise<T>): Promise<T> {
     }
 }
 
+// Adds the student's chosen answer language to the request's instructions.
+async function localize(params: GenerateContentParameters): Promise<GenerateContentParameters> {
+    const rule = languageRule(await readLanguage());
+    const current = params.config?.systemInstruction;
+    if (!rule || typeof current !== "string") return params;
+    return {
+        ...params,
+        config: { ...params.config, systemInstruction: `${current}\n\n${rule}` },
+    };
+}
+
 // A Gemini client whose generateContent call retries temporary failures.
 export function createGemini(apiKey: string) {
     const ai = new GoogleGenAI({ apiKey });
     return {
-        generateContent: (params: GenerateContentParameters) =>
-            withRetry(() => ai.models.generateContent(params)),
+        generateContent: async (params: GenerateContentParameters) => {
+            const prepared = await localize(params);
+            return withRetry(() => ai.models.generateContent(prepared));
+        },
     };
 }
 
@@ -99,8 +113,9 @@ export async function streamGeminiText(
     const ai = new GoogleGenAI({ apiKey });
 
     try {
+        const prepared = await localize(params);
         const { iterator, first } = await withRetry(async () => {
-            const stream = await ai.models.generateContentStream(params);
+            const stream = await ai.models.generateContentStream(prepared);
             const iterator = stream[Symbol.asyncIterator]();
             for (; ;) {
                 const next = await iterator.next();

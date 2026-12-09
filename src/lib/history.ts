@@ -12,6 +12,7 @@ export type QuizAttempt = {
     score: number;
     total: number;
     topics: Record<string, TopicResult>;
+    subject?: string;
 };
 
 type Snapshot = { attempts: QuizAttempt[]; ready: boolean };
@@ -64,7 +65,11 @@ function writeList(key: string, list: QuizAttempt[]) {
 }
 
 // Points are 1, 0.5 or 0 for each question, and null when a question was not graded.
-export function buildAttempt(quiz: Quiz, points: (number | null)[]): QuizAttempt {
+export function buildAttempt(
+    quiz: Quiz,
+    points: (number | null)[],
+    subject?: string,
+): QuizAttempt {
     const topics: Record<string, TopicResult> = {};
     let score = 0;
     let total = 0;
@@ -84,6 +89,7 @@ export function buildAttempt(quiz: Quiz, points: (number | null)[]): QuizAttempt
         score,
         total,
         topics,
+        ...(subject ? { subject } : {}),
     };
 }
 

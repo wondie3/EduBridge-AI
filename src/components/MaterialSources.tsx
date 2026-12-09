@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { clearHandoff, peekHandoff, type Handoff } from "@/lib/handoff";
 import { FileText, Library as LibraryIcon, Upload, X } from "lucide-react";
 import {
     ACCEPT_ATTRIBUTE,
@@ -21,7 +22,11 @@ import {
     uploadForExtraction,
 } from "@/lib/library-client";
 
-type Props = { value: string; onLoad: (text: string) => void };
+type Props = {
+    value: string;
+    onLoad: (text: string) => void;
+    onHandoff?: (handoff: Handoff) => void;
+};
 
 type Loaded = {
     label: string;
@@ -34,7 +39,7 @@ type Loaded = {
     ocr?: boolean;
 };
 
-function Sources({ value, onLoad }: Props) {
+function Sources({ value, onLoad, onHandoff }: Props) {
     const searchParams = useSearchParams();
     const docParam = searchParams.get("doc");
     const fileInput = useRef<HTMLInputElement>(null);
@@ -80,6 +85,26 @@ function Sources({ value, onLoad }: Props) {
         window.addEventListener("keydown", onKey);
         return () => window.removeEventListener("keydown", onKey);
     }, [pickerOpen]);
+
+    // Material sent here from another page, for example an AI Chat answer or a quiz.
+    useEffect(() => {
+        const pending = peekHandoff();
+        if (!pending) return;
+        const frame = window.requestAnimationFrame(() => {
+            clearHandoff();
+            onLoad(pending.material);
+            setLoaded({
+                label: pending.label,
+                totalChars: pending.material.length,
+                truncated: false,
+                fromLibrary: false,
+            });
+            setSaved(false);
+            setError("");
+            onHandoff?.(pending);
+        });
+        return () => window.cancelAnimationFrame(frame);
+    }, [onLoad, onHandoff]);
 
     async function handleFile(file: File) {
         setError("");

@@ -4,7 +4,8 @@ import { useSyncExternalStore } from "react";
 
 export type ThemeChoice = "light" | "dark" | "system";
 
-const KEY = "edubridge:theme";
+// "v2" resets older saved choices once, so everyone starts on Light.
+const KEY = "edubridge:theme:v2";
 const EVENT = "edubridge:theme-changed";
 
 const isChoice = (v: unknown): v is ThemeChoice =>
@@ -13,9 +14,9 @@ const isChoice = (v: unknown): v is ThemeChoice =>
 export function readTheme(): ThemeChoice {
     try {
         const v = window.localStorage.getItem(KEY);
-        return isChoice(v) ? v : "system";
+        return isChoice(v) ? v : "light";
     } catch {
-        return "system";
+        return "light";
     }
 }
 

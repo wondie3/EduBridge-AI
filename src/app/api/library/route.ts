@@ -1,4 +1,5 @@
 import { requireUser } from "@/lib/auth";
+import { clipSubject } from "@/lib/subjects";
 import { LIST_COLUMNS, toDoc, type DocRow } from "@/lib/library";
 import {
     MAX_FILE_BYTES,
@@ -48,6 +49,7 @@ export async function POST(request: Request) {
             ? b.sizeBytes
             : null;
     const truncated = b.truncated === true;
+    const subject = clipSubject(b.subject);
 
     if (!title) {
         return Response.json({ error: "Please give this file a name." }, { status: 400 });
@@ -89,6 +91,7 @@ export async function POST(request: Request) {
             size_bytes: sizeBytes,
             char_count: content.length,
             truncated,
+            subject,
         })
         .select(LIST_COLUMNS)
         .single();
