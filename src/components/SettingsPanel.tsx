@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { Monitor, Moon, Sun } from "lucide-react";
+import Link from "next/link";
 import DeleteAccount from "@/components/DeleteAccount";
 import SignOutButton from "@/components/SignOutButton";
 import { clearHistory, useQuizHistory } from "@/lib/history";
@@ -55,8 +56,8 @@ function Segmented<T extends string | number>({
                             aria-checked={active}
                             onClick={() => onChange(o.value)}
                             className={`flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-colors ${active
-                                    ? "bg-surface text-indigo-700 shadow-sm"
-                                    : "text-slate-600 hover:text-slate-900"
+                                ? "bg-surface text-indigo-700 shadow-sm"
+                                : "text-slate-600 hover:text-slate-900"
                                 }`}
                         >
                             {o.icon}
@@ -219,6 +220,17 @@ export default function SettingsPanel() {
                         it, on this page.
                     </li>
                 </ul>
+                <p className="text-sm text-slate-700">
+                    Read the full{" "}
+                    <Link href="/privacy" className="font-medium text-indigo-700 hover:underline">
+                        Privacy Policy
+                    </Link>{" "}
+                    and{" "}
+                    <Link href="/terms" className="font-medium text-indigo-700 hover:underline">
+                        Terms of Use
+                    </Link>
+                    .
+                </p>
             </Section>
 
             <Section title="Account" description="Manage your session.">
