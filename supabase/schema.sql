@@ -112,6 +112,7 @@ create table public.learning_profiles (
   check (jsonb_typeof(goals) = 'array'),
   check (octet_length(subjects::text) <= 4000),
   check (octet_length(goals::text) <= 12000)
+  grant select on public.learning_profiles to service_role;
 );
 
 alter table public.learning_profiles enable row level security;
