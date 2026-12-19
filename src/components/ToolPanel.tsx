@@ -60,12 +60,12 @@ const themes: Record<Theme, ThemeStyles> = {
 
 type Props = {
     theme: Theme;
-    eyebrow: string;
-    title: string;
-    description: string;
-    chips: string[];
+    eyebrow: ReactNode;
+    title: ReactNode;
+    description: ReactNode;
+    chips: ReactNode[];
     href: string;
-    cta: string;
+    cta: ReactNode;
     art: ReactNode;
     reverse?: boolean;
 };
@@ -105,8 +105,8 @@ export default function ToolPanel({
                     <p className={`mt-3 max-w-md text-sm sm:text-base ${t.body}`}>{description}</p>
 
                     <ul className="mt-4 flex flex-wrap gap-2">
-                        {chips.map((chip) => (
-                            <li key={chip} className={`rounded-full px-3 py-1 text-xs font-medium ${t.chip}`}>
+                        {chips.map((chip, i) => (
+                            <li key={i} className={`rounded-full px-3 py-1 text-xs font-medium ${t.chip}`}>
                                 {chip}
                             </li>
                         ))}

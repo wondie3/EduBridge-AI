@@ -5,8 +5,10 @@ import Link from "next/link";
 import StudySession from "@/components/StudySession";
 import { fetchDueCards, refreshDecks, useDecks } from "@/lib/flashcards-client";
 import type { Flashcard } from "@/lib/flashcards-types";
+import { useT } from "@/lib/i18n";
 
 export default function DeckList() {
+    const { t, tn } = useT();
     const { decks, ready, error } = useDecks();
     const [session, setSession] = useState<Flashcard[] | null>(null);
     const [loadingDue, setLoadingDue] = useState(false);
@@ -19,10 +21,10 @@ export default function DeckList() {
         setDueError("");
         try {
             const { cards } = await fetchDueCards();
-            if (cards.length === 0) setDueError("Nothing is due right now.");
+            if (cards.length === 0) setDueError(t("cards.list.nothingDue"));
             else setSession(cards);
         } catch (e) {
-            setDueError(e instanceof Error ? e.message : "Couldn't load your cards.");
+            setDueError(e instanceof Error ? e.message : t("cards.list.loadCardsFailed"));
         } finally {
             setLoadingDue(false);
         }
@@ -48,13 +50,13 @@ export default function DeckList() {
     if (error && decks.length === 0) {
         return (
             <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-6 text-center">
-                <p className="font-semibold text-red-800">We couldn&apos;t load your decks</p>
+                <p className="font-semibold text-red-800">{t("cards.list.loadFailed")}</p>
                 <button
                     type="button"
                     onClick={() => void refreshDecks()}
                     className="mt-3 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-indigo-700"
                 >
-                    Try again
+                    {t("common.tryAgain")}
                 </button>
             </div>
         );
@@ -64,7 +66,7 @@ export default function DeckList() {
         <section aria-labelledby="decks-heading">
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 id="decks-heading" className="text-lg font-semibold text-slate-900">
-                    Your decks
+                    {t("cards.list.title")}
                 </h2>
                 {totalDue > 0 && (
                     <button
@@ -73,7 +75,7 @@ export default function DeckList() {
                         disabled={loadingDue}
                         className="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-indigo-700 disabled:opacity-60"
                     >
-                        {loadingDue ? "Loading…" : `Study ${totalDue} due card${totalDue === 1 ? "" : "s"}`}
+                        {loadingDue ? t("cards.list.loading") : tn("cards.list.studyDue", totalDue)}
                     </button>
                 )}
             </div>
@@ -85,7 +87,7 @@ export default function DeckList() {
 
             {decks.length === 0 ? (
                 <p className="mt-4 rounded-2xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-600">
-                    No decks yet. Make your first one below.
+                    {t("cards.list.empty")}
                 </p>
             ) : (
                 <ul className="mt-4 divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200 bg-surface shadow-sm">
@@ -98,14 +100,14 @@ export default function DeckList() {
                                 <span className="min-w-0">
                                     <span className="block truncate font-semibold text-slate-900">{deck.title}</span>
                                     <span className="block text-xs text-slate-500">
-                                        {deck.total} card{deck.total === 1 ? "" : "s"}
+                                        {tn("cards.count", deck.total)}
                                     </span>
                                 </span>
                                 <span
                                     className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${deck.due > 0 ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800"
                                         }`}
                                 >
-                                    {deck.due > 0 ? `${deck.due} due` : "Up to date"}
+                                    {deck.due > 0 ? t("cards.due", { n: deck.due }) : t("cards.upToDate")}
                                 </span>
                             </Link>
                         </li>

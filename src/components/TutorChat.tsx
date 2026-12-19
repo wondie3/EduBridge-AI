@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { Square } from "lucide-react";
 import MaterialSources from "@/components/MaterialSources";
 import ChatMarkdown from "@/components/ChatMarkdown";
+import { useT } from "@/lib/i18n";
+import type { MessageKey } from "@/lib/i18n/en";
 import {
     DEFAULT_PREFS,
     savePrefs,
@@ -14,26 +16,30 @@ import {
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
 
-const QUICK_ACTIONS = [
-    {
-        label: "I don't understand",
-        message:
-            "I don't understand. Please explain that again in a simpler way, with a short everyday example.",
-    },
-    {
-        label: "Give me an example",
-        message: "Can you give me a real-world example of this?",
-    },
-    {
-        label: "Test me",
-        message: "Ask me one question to check that I understood.",
-    },
+const QUICK_ACTIONS: { label: MessageKey; message: MessageKey }[] = [
+    { label: "tutor.quick1", message: "tutor.quick1.message" },
+    { label: "tutor.quick2", message: "tutor.quick2.message" },
+    { label: "tutor.quick3", message: "tutor.quick3.message" },
+];
+
+const LEVELS: { value: TutorLevel; labelKey: MessageKey }[] = [
+    { value: "beginner", labelKey: "tutor.level.beginner" },
+    { value: "intermediate", labelKey: "tutor.level.intermediate" },
+    { value: "advanced", labelKey: "tutor.level.advanced" },
+];
+
+const TEACHING: { value: TutorTeaching; labelKey: MessageKey }[] = [
+    { value: "explain", labelKey: "tutor.teaching.explain" },
+    { value: "socratic", labelKey: "tutor.teaching.socratic" },
+    { value: "examples", labelKey: "tutor.teaching.examples" },
+    { value: "exam", labelKey: "tutor.teaching.exam" },
 ];
 
 const selectClass =
     "mt-2 w-full rounded-lg border border-slate-300 bg-surface px-3 py-2 text-sm text-slate-900 disabled:opacity-60";
 
 export default function TutorChat() {
+    const { t } = useT();
     const prefs = usePrefs();
     const current = prefs ?? DEFAULT_PREFS;
 
@@ -93,11 +99,7 @@ export default function TutorChat() {
 
             if (!res.ok || !res.body) {
                 const data = await res.json().catch(() => null);
-                throw new Error(
-                    typeof data?.error === "string"
-                        ? data.error
-                        : "Something went wrong. Please try again.",
-                );
+                throw new Error(typeof data?.error === "string" ? data.error : t("common.somethingWrong"));
             }
 
             const reader = res.body.getReader();
@@ -112,7 +114,7 @@ export default function TutorChat() {
         } catch (e) {
             // An answer the student stopped on purpose is not an error.
             if (!controller.signal.aborted) {
-                setError(e instanceof Error ? e.message : "Something went wrong. Please try again.");
+                setError(e instanceof Error ? e.message : t("common.somethingWrong"));
             }
         } finally {
             abortRef.current = null;
@@ -153,7 +155,7 @@ export default function TutorChat() {
                     }}
                 />
                 <label htmlFor="material" className="block text-sm font-medium text-slate-700">
-                    Your study material
+                    {t("tutor.material")}
                 </label>
                 <textarea
                     id="material"
@@ -161,17 +163,17 @@ export default function TutorChat() {
                     onChange={(e) => setMaterial(e.target.value)}
                     rows={6}
                     maxLength={40000}
-                    placeholder="Paste the notes or textbook section you want to ask about…"
+                    placeholder={t("tutor.placeholder")}
                     className="mt-2 w-full rounded-xl border border-slate-300 bg-surface p-3 text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
                 />
-                <p className="mt-2 text-xs text-slate-500">{material.length} / 40000 characters</p>
+                <p className="mt-2 text-xs text-slate-500">{t("common.chars", { count: material.length })}</p>
             </section>
 
             <section className="rounded-2xl border border-slate-200 bg-surface p-4 shadow-sm sm:p-5">
                 <div className="grid gap-4 sm:grid-cols-2">
                     <div>
                         <label htmlFor="tutor-level" className="block text-sm font-medium text-slate-700">
-                            Explain at my level
+                            {t("tutor.level")}
                         </label>
                         <select
                             id="tutor-level"
@@ -180,14 +182,16 @@ export default function TutorChat() {
                             onChange={(e) => savePrefs({ ...current, tutorLevel: e.target.value as TutorLevel })}
                             className={selectClass}
                         >
-                            <option value="beginner">Beginner</option>
-                            <option value="intermediate">Intermediate</option>
-                            <option value="advanced">Advanced</option>
+                            {LEVELS.map((l) => (
+                                <option key={l.value} value={l.value}>
+                                    {t(l.labelKey)}
+                                </option>
+                            ))}
                         </select>
                     </div>
                     <div>
                         <label htmlFor="tutor-teaching" className="block text-sm font-medium text-slate-700">
-                            Teaching style
+                            {t("tutor.teaching")}
                         </label>
                         <select
                             id="tutor-teaching"
@@ -198,10 +202,11 @@ export default function TutorChat() {
                             }
                             className={selectClass}
                         >
-                            <option value="explain">Explain it step by step</option>
-                            <option value="socratic">Guide me with questions</option>
-                            <option value="examples">Start with examples</option>
-                            <option value="exam">Exam preparation</option>
+                            {TEACHING.map((l) => (
+                                <option key={l.value} value={l.value}>
+                                    {t(l.labelKey)}
+                                </option>
+                            ))}
                         </select>
                     </div>
                 </div>
@@ -211,15 +216,13 @@ export default function TutorChat() {
                 <div
                     ref={listRef}
                     role="log"
-                    aria-label="Conversation"
+                    aria-label={t("chat.conversation")}
                     aria-busy={streaming}
                     className="max-h-[28rem] min-h-48 space-y-4 overflow-y-auto p-6"
                 >
                     {messages.length === 0 && (
                         <p className="text-sm text-slate-500">
-                            {materialReady
-                                ? "Ask your first question about the material above, or switch on “Check my answer” to have your own answer reviewed."
-                                : "Add your material above to start chatting with your tutor."}
+                            {materialReady ? t("tutor.emptyReady") : t("tutor.emptyNotReady")}
                         </p>
                     )}
 
@@ -236,7 +239,7 @@ export default function TutorChat() {
                                     {m.content ? (
                                         <ChatMarkdown>{m.content}</ChatMarkdown>
                                     ) : (
-                                        <p className="text-sm text-slate-500">Your tutor is thinking…</p>
+                                        <p className="text-sm text-slate-500">{t("tutor.thinking")}</p>
                                     )}
                                 </div>
                             </div>
@@ -250,10 +253,10 @@ export default function TutorChat() {
                             <button
                                 key={action.label}
                                 type="button"
-                                onClick={() => send(action.message)}
+                                onClick={() => send(t(action.message))}
                                 className="rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-medium text-indigo-700 transition-colors hover:bg-indigo-100"
                             >
-                                {action.label}
+                                {t(action.label)}
                             </button>
                         ))}
                     </div>
@@ -267,7 +270,7 @@ export default function TutorChat() {
                         <span>{error}</span>
                         {lastMessage?.role === "user" && (
                             <button type="button" onClick={retry} className="font-medium underline">
-                                Try again
+                                {t("common.tryAgain")}
                             </button>
                         )}
                     </div>
@@ -281,22 +284,18 @@ export default function TutorChat() {
                             onClick={() => setCheckMode((v) => !v)}
                             disabled={!materialReady}
                             className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${checkMode
-                                ? "border-indigo-500 bg-indigo-600 text-white"
-                                : "border-slate-300 bg-surface text-slate-700 hover:bg-slate-100"
+                                    ? "border-indigo-500 bg-indigo-600 text-white"
+                                    : "border-slate-300 bg-surface text-slate-700 hover:bg-slate-100"
                                 }`}
                         >
-                            Check my answer
+                            {t("tutor.checkToggle")}
                         </button>
-                        {checkMode && (
-                            <p className="text-xs text-slate-500">
-                                Type your own answer or explanation, and your tutor will review it.
-                            </p>
-                        )}
+                        {checkMode && <p className="text-xs text-slate-500">{t("tutor.checkHint")}</p>}
                     </div>
 
                     <div className="flex items-end gap-3">
                         <label htmlFor="question" className="sr-only">
-                            {checkMode ? "Your answer to be checked" : "Your question"}
+                            {checkMode ? t("tutor.labelCheck") : t("tutor.labelAsk")}
                         </label>
                         <textarea
                             id="question"
@@ -311,18 +310,14 @@ export default function TutorChat() {
                             rows={checkMode ? 4 : 2}
                             maxLength={2000}
                             disabled={!materialReady}
-                            placeholder={
-                                checkMode
-                                    ? "Write your answer or explanation here…"
-                                    : "Ask a question… (Enter to send, Shift+Enter for a new line)"
-                            }
+                            placeholder={checkMode ? t("tutor.phCheck") : t("tutor.phAsk")}
                             className="flex-1 rounded-xl border border-slate-300 bg-surface p-3 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200 disabled:bg-slate-50"
                         />
                         {streaming ? (
                             <button
                                 type="button"
                                 onClick={() => abortRef.current?.abort()}
-                                aria-label="Stop generating"
+                                aria-label={t("chat.stop")}
                                 className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-700 text-white transition hover:brightness-110"
                             >
                                 <Square className="h-4 w-4" aria-hidden="true" />
@@ -334,7 +329,7 @@ export default function TutorChat() {
                                 disabled={!materialReady || !input.trim()}
                                 className="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
                             >
-                                {checkMode ? "Check" : "Send"}
+                                {checkMode ? t("tutor.btnCheck") : t("tutor.btnSend")}
                             </button>
                         )}
                     </div>
@@ -347,7 +342,7 @@ export default function TutorChat() {
                             onClick={clearChat}
                             className="text-xs font-medium text-slate-500 hover:text-slate-900"
                         >
-                            Clear conversation
+                            {t("tutor.clear")}
                         </button>
                     </div>
                 )}

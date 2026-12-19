@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { Layers } from "lucide-react";
 import { useDecks } from "@/lib/flashcards-client";
+import { useT } from "@/lib/i18n";
 
 // Shown on the dashboard only when some flashcards are due.
 export default function DueCardsBanner() {
+    const { t, tn } = useT();
     const { decks, ready } = useDecks();
     const due = decks.reduce((sum, d) => sum + d.due, 0);
     if (!ready || due === 0) return null;
@@ -20,15 +22,11 @@ export default function DueCardsBanner() {
                     <Layers className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <span>
-                    <span className="block text-sm font-semibold text-indigo-900">
-                        {due} flashcard{due === 1 ? "" : "s"} due today
-                    </span>
-                    <span className="block text-xs text-slate-600">
-                        A few minutes of review keeps them in memory.
-                    </span>
+                    <span className="block text-sm font-semibold text-indigo-900">{tn("due.title", due)}</span>
+                    <span className="block text-xs text-slate-600">{t("due.sub")}</span>
                 </span>
             </span>
-            <span className="shrink-0 text-sm font-semibold text-indigo-700">Review now</span>
+            <span className="shrink-0 text-sm font-semibold text-indigo-700">{t("due.cta")}</span>
         </Link>
     );
 }

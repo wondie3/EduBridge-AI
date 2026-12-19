@@ -13,44 +13,111 @@ import {
     TrendingUp,
     User,
 } from "lucide-react";
+import type { MessageKey } from "@/lib/i18n/en";
 
-export type NavItem = { href: string; label: string; short: string; icon: LucideIcon };
+export type NavItem = {
+    href: string;
+    label: string;
+    short: string;
+    labelKey: MessageKey;
+    shortKey: MessageKey;
+    icon: LucideIcon;
+};
 
-const home: NavItem = { href: "/dashboard", label: "Home", short: "Home", icon: House };
-const library: NavItem = { href: "/library", label: "Library", short: "Library", icon: Library };
-const notes: NavItem = { href: "/notes", label: "Smart Notes", short: "Notes", icon: FileText };
-const tutor: NavItem = { href: "/tutor", label: "AI Tutor", short: "Tutor", icon: MessageCircle };
-const chat: NavItem = { href: "/chat", label: "AI Chat", short: "Chat", icon: Bot };
-const quiz: NavItem = { href: "/quiz", label: "Quizzes", short: "Quizzes", icon: ClipboardList };
+const home: NavItem = {
+    href: "/dashboard",
+    label: "Home",
+    short: "Home",
+    labelKey: "nav.home",
+    shortKey: "tab.home",
+    icon: House,
+};
+const library: NavItem = {
+    href: "/library",
+    label: "Library",
+    short: "Library",
+    labelKey: "nav.library",
+    shortKey: "tab.library",
+    icon: Library,
+};
+const notes: NavItem = {
+    href: "/notes",
+    label: "Smart Notes",
+    short: "Notes",
+    labelKey: "nav.notes",
+    shortKey: "tab.notes",
+    icon: FileText,
+};
+const tutor: NavItem = {
+    href: "/tutor",
+    label: "AI Tutor",
+    short: "Tutor",
+    labelKey: "nav.tutor",
+    shortKey: "tab.tutor",
+    icon: MessageCircle,
+};
+const chat: NavItem = {
+    href: "/chat",
+    label: "AI Chat",
+    short: "Chat",
+    labelKey: "nav.chat",
+    shortKey: "tab.chat",
+    icon: Bot,
+};
+const quiz: NavItem = {
+    href: "/quiz",
+    label: "Quizzes",
+    short: "Quizzes",
+    labelKey: "nav.quiz",
+    shortKey: "tab.quiz",
+    icon: ClipboardList,
+};
 const flashcards: NavItem = {
     href: "/flashcards",
     label: "Flashcards",
     short: "Cards",
+    labelKey: "nav.flashcards",
+    shortKey: "tab.flashcards",
     icon: Layers,
 };
 const planner: NavItem = {
     href: "/planner",
     label: "Planner",
     short: "Planner",
+    labelKey: "nav.planner",
+    shortKey: "tab.planner",
     icon: CalendarDays,
 };
 const insights: NavItem = {
     href: "/insights",
     label: "Insights",
     short: "Insights",
+    labelKey: "nav.insights",
+    shortKey: "tab.insights",
     icon: TrendingUp,
 };
-const profile: NavItem = { href: "/profile", label: "Profile", short: "Profile", icon: User };
+const profile: NavItem = {
+    href: "/profile",
+    label: "Profile",
+    short: "Profile",
+    labelKey: "nav.profile",
+    shortKey: "tab.profile",
+    icon: User,
+};
 const settings: NavItem = {
     href: "/settings",
     label: "Settings",
     short: "Settings",
+    labelKey: "nav.settings",
+    shortKey: "tab.settings",
     icon: Settings,
 };
 const subscription: NavItem = {
     href: "/subscription",
     label: "Subscription",
     short: "Plan",
+    labelKey: "nav.subscription",
+    shortKey: "tab.subscription",
     icon: CreditCard,
 };
 

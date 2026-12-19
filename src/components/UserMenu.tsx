@@ -2,6 +2,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import SignOutButton from "@/components/SignOutButton";
+import T from "@/components/T";
 
 export default async function UserMenu() {
     await connection();
@@ -23,10 +24,11 @@ export default async function UserMenu() {
         <div className="flex items-center gap-2 sm:gap-3">
             <Link
                 href="/profile"
-                title="Your profile"
                 className="flex items-center gap-3 rounded-xl px-2 py-1 transition-colors hover:bg-slate-100"
             >
-                <span className="sr-only">Your profile</span>
+                <span className="sr-only">
+                    <T k="user.profile" />
+                </span>
                 <div className="hidden text-right sm:block">
                     <p className="text-sm font-medium text-slate-900">{name}</p>
                     {email && name !== email && <p className="text-xs text-slate-500">{email}</p>}

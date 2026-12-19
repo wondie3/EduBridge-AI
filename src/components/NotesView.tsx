@@ -2,8 +2,9 @@
 
 import { useEffect } from "react";
 import { RefreshCw, Trash2 } from "lucide-react";
+import { useT } from "@/lib/i18n";
 import type { SmartNotes } from "@/lib/notes-types";
-import { SECTION_LABELS, type SectionKey } from "@/lib/notes-modes";
+import { SECTION_LABEL_KEYS, type SectionKey } from "@/lib/notes-modes";
 
 const replaceAt = <T,>(list: T[], index: number, item: T): T[] =>
     list.map((x, i) => (i === index ? item : x));
@@ -85,10 +86,11 @@ function SectionHeader({
     regenerating: SectionKey | null;
     onRegenerate?: (section: SectionKey) => void;
 }) {
+    const { t } = useT();
     const busy = regenerating === section;
     return (
         <div className="flex items-center justify-between gap-3">
-            <h3 className="text-lg font-semibold text-slate-900">{SECTION_LABELS[section]}</h3>
+            <h3 className="text-lg font-semibold text-slate-900">{t(SECTION_LABEL_KEYS[section])}</h3>
             {onRegenerate && (
                 <button
                     type="button"
@@ -97,7 +99,7 @@ function SectionHeader({
                     className="no-print inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                     <RefreshCw className={`h-3.5 w-3.5 ${busy ? "animate-spin" : ""}`} aria-hidden="true" />
-                    {busy ? "Regenerating…" : "Regenerate"}
+                    {busy ? t("nv.regenerating") : t("nv.regenerate")}
                 </button>
             )}
         </div>
@@ -119,6 +121,7 @@ export default function NotesView({
     regenerating = null,
     onRegenerate,
 }: Props) {
+    const { t } = useT();
     const canEdit = editing && Boolean(onChange);
     const update = (patch: Partial<SmartNotes>) => onChange?.({ ...notes, ...patch });
     const header = (section: SectionKey) => (
@@ -169,7 +172,7 @@ export default function NotesView({
                 <Editable
                     as="h2"
                     editing={canEdit}
-                    label="Title"
+                    label={t("nv.label.title")}
                     value={notes.title}
                     onChange={(v) => update({ title: v })}
                     className="text-2xl font-semibold text-slate-900"
@@ -180,7 +183,7 @@ export default function NotesView({
                         <Editable
                             multiline
                             editing={canEdit}
-                            label="Summary"
+                            label={t("nv.section.summary")}
                             value={notes.summary}
                             onChange={(v) => update({ summary: v })}
                             className="whitespace-pre-line text-slate-700"
@@ -202,7 +205,7 @@ export default function NotesView({
                                     <div className="min-w-0 flex-1">
                                         <Editable
                                             editing={canEdit}
-                                            label="Topic"
+                                            label={t("nv.label.topic")}
                                             value={e.topic}
                                             onChange={(v) =>
                                                 update({ examFocus: replaceAt(notes.examFocus, i, { ...e, topic: v }) })
@@ -212,7 +215,7 @@ export default function NotesView({
                                     </div>
                                     {canEdit ? (
                                         <RemoveButton
-                                            label={`Remove ${e.topic}`}
+                                            label={t("nv.remove", { name: e.topic })}
                                             onClick={() => update({ examFocus: removeAt(notes.examFocus, i) })}
                                         />
                                     ) : (
@@ -223,7 +226,7 @@ export default function NotesView({
                                     <Editable
                                         multiline
                                         editing={canEdit}
-                                        label="Why it matters"
+                                        label={t("nv.label.why")}
                                         value={e.why}
                                         onChange={(v) =>
                                             update({ examFocus: replaceAt(notes.examFocus, i, { ...e, why: v }) })
@@ -233,10 +236,7 @@ export default function NotesView({
                                 </div>
                             </div>
                         ))}
-                        <p className="text-xs text-slate-500">
-                            These are revision priorities based on your material, not predictions of the real
-                            exam.
-                        </p>
+                        <p className="text-xs text-slate-500">{t("nv.examNote")}</p>
                     </div>
                 </section>
             )}
@@ -252,7 +252,7 @@ export default function NotesView({
                                         <div className="min-w-0 flex-1">
                                             <Editable
                                                 editing={canEdit}
-                                                label="Term"
+                                                label={t("nv.label.term")}
                                                 value={c.term}
                                                 onChange={(v) =>
                                                     update({
@@ -264,7 +264,7 @@ export default function NotesView({
                                         </div>
                                         {canEdit ? (
                                             <RemoveButton
-                                                label={`Remove ${c.term}`}
+                                                label={t("nv.remove", { name: c.term })}
                                                 onClick={() => update({ keyConcepts: removeAt(notes.keyConcepts, i) })}
                                             />
                                         ) : (
@@ -275,7 +275,7 @@ export default function NotesView({
                                         <Editable
                                             multiline
                                             editing={canEdit}
-                                            label="Explanation"
+                                            label={t("nv.label.explanation")}
                                             value={c.explanation}
                                             onChange={(v) =>
                                                 update({
@@ -305,7 +305,7 @@ export default function NotesView({
                                     <div className="min-w-0 flex-1">
                                         <Editable
                                             editing={canEdit}
-                                            label="Formula name"
+                                            label={t("nv.label.formulaName")}
                                             value={f.name}
                                             onChange={(v) =>
                                                 update({ formulas: replaceAt(notes.formulas, i, { ...f, name: v }) })
@@ -315,7 +315,7 @@ export default function NotesView({
                                     </div>
                                     {canEdit ? (
                                         <RemoveButton
-                                            label={`Remove ${f.name}`}
+                                            label={t("nv.remove", { name: f.name })}
                                             onClick={() => update({ formulas: removeAt(notes.formulas, i) })}
                                         />
                                     ) : (
@@ -326,7 +326,7 @@ export default function NotesView({
                                     {canEdit ? (
                                         <Editable
                                             editing
-                                            label="Formula"
+                                            label={t("nv.label.formula")}
                                             value={f.formula}
                                             onChange={(v) =>
                                                 update({ formulas: replaceAt(notes.formulas, i, { ...f, formula: v }) })
@@ -342,7 +342,7 @@ export default function NotesView({
                                     <Editable
                                         multiline
                                         editing={canEdit}
-                                        label="Meaning"
+                                        label={t("nv.label.meaning")}
                                         value={f.meaning}
                                         onChange={(v) =>
                                             update({ formulas: replaceAt(notes.formulas, i, { ...f, meaning: v }) })
@@ -367,7 +367,7 @@ export default function NotesView({
                                         <div className="min-w-0 flex-1">
                                             <Editable
                                                 editing={canEdit}
-                                                label="Ideas"
+                                                label={t("nv.label.ideas")}
                                                 value={c.ideas}
                                                 onChange={(v) =>
                                                     update({
@@ -379,7 +379,7 @@ export default function NotesView({
                                         </div>
                                         {canEdit && (
                                             <RemoveButton
-                                                label={`Remove ${c.ideas}`}
+                                                label={t("nv.remove", { name: c.ideas })}
                                                 onClick={() => update({ connections: removeAt(notes.connections, i) })}
                                             />
                                         )}
@@ -388,7 +388,7 @@ export default function NotesView({
                                         <Editable
                                             multiline
                                             editing={canEdit}
-                                            label="How they connect"
+                                            label={t("nv.label.how")}
                                             value={c.explanation}
                                             onChange={(v) =>
                                                 update({
@@ -418,7 +418,7 @@ export default function NotesView({
                                     <div className="min-w-0 flex-1">
                                         <Editable
                                             editing={canEdit}
-                                            label="Section heading"
+                                            label={t("nv.label.heading")}
                                             value={o.heading}
                                             onChange={(v) =>
                                                 update({ outline: replaceAt(notes.outline, i, { ...o, heading: v }) })
@@ -428,7 +428,7 @@ export default function NotesView({
                                     </div>
                                     {canEdit ? (
                                         <RemoveButton
-                                            label={`Remove ${o.heading}`}
+                                            label={t("nv.remove", { name: o.heading })}
                                             onClick={() => update({ outline: removeAt(notes.outline, i) })}
                                         />
                                     ) : (
@@ -440,7 +440,7 @@ export default function NotesView({
                                         <Editable
                                             multiline
                                             editing
-                                            label="Points, one per line"
+                                            label={t("nv.label.points")}
                                             value={o.points.join("\n")}
                                             onChange={(v) =>
                                                 update({
@@ -448,7 +448,7 @@ export default function NotesView({
                                                 })
                                             }
                                         />
-                                        <p className="mt-1 text-xs text-slate-500">One point per line.</p>
+                                        <p className="mt-1 text-xs text-slate-500">{t("nv.onePerLine")}</p>
                                     </div>
                                 ) : (
                                     <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-700">
@@ -476,7 +476,7 @@ export default function NotesView({
                                                 <Editable
                                                     multiline
                                                     editing
-                                                    label="Question"
+                                                    label={t("deck.question")}
                                                     value={q.question}
                                                     onChange={(v) =>
                                                         update({
@@ -489,7 +489,7 @@ export default function NotesView({
                                                 />
                                             </div>
                                             <RemoveButton
-                                                label={`Remove question ${i + 1}`}
+                                                label={t("nv.removeQuestion", { n: i + 1 })}
                                                 onClick={() =>
                                                     update({ reviewQuestions: removeAt(notes.reviewQuestions, i) })
                                                 }
@@ -498,7 +498,7 @@ export default function NotesView({
                                         <Editable
                                             multiline
                                             editing
-                                            label="Answer"
+                                            label={t("deck.answer")}
                                             value={q.answer}
                                             onChange={(v) =>
                                                 update({
@@ -515,10 +515,12 @@ export default function NotesView({
                                         <p className="font-medium">{q.question}</p>
                                         <details className="mt-2 rounded-xl bg-surface p-3">
                                             <summary className="cursor-pointer text-sm font-medium text-indigo-700">
-                                                Check your answer
+                                                {t("nv.check")}
                                             </summary>
                                             <p className="mt-2 text-slate-700">{q.answer}</p>
-                                            <p className="mt-2 text-xs text-slate-500">Covered in: {q.sectionRef}</p>
+                                            <p className="mt-2 text-xs text-slate-500">
+                                                {t("nv.coveredIn", { ref: q.sectionRef })}
+                                            </p>
                                         </details>
                                     </>
                                 )}
@@ -528,7 +530,7 @@ export default function NotesView({
                 </section>
             )}
 
-            <p className="hidden text-xs text-slate-500 print:block">Made with EduBridge AI</p>
+            <p className="hidden text-xs text-slate-500 print:block">{t("nv.madeWith")}</p>
         </article>
     );
 }

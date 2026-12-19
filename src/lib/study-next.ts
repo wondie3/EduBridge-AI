@@ -89,6 +89,17 @@ export function computeMastery(attempts: QuizAttempt[], now: number): TopicMaste
 
 export type ReasonKind = "needs-work" | "review-soon" | "keep-fresh" | "more-practice" | "cards";
 
+// Which sentence to show, and the numbers to put in it. Screens write the words themselves.
+export type DetailKind = "morePractice" | "needsWork" | "reviewSoon" | "keepFresh" | "cards";
+export type DetailVars = {
+    count?: number;
+    mastery?: number;
+    correct?: string;
+    total?: number;
+    days?: number;
+    struggling?: number;
+};
+
 export type Recommendation = {
     key: string;
     label: string;
@@ -96,7 +107,9 @@ export type Recommendation = {
     source: "quiz" | "cards";
     deckId?: string;
     kind: ReasonKind;
-    detail: string;
+    detail: string; // the English sentence, used by the planner
+    detailKind: DetailKind;
+    detailVars: DetailVars;
     score: number;
 };
 
@@ -119,6 +132,8 @@ function quizRecommendations(topics: TopicMastery[]): Recommendation[] {
                 kind: "more-practice",
                 score: 20 + Math.min(daysSince, 30) / 3,
                 detail: `Only ${plural(total, "question")} so far, so we can't tell yet how well you know it. Try a few more.`,
+                detailKind: "morePractice",
+                detailVars: { count: total },
             });
         } else if (mastery < NEEDS_WORK_BELOW) {
             list.push({
@@ -126,6 +141,8 @@ function quizRecommendations(topics: TopicMastery[]): Recommendation[] {
                 kind: "needs-work",
                 score: 100 + (NEEDS_WORK_BELOW - mastery) + Math.min(daysSince, 30) / 3,
                 detail: `About ${mastery}% right recently (${fmt(topic.correct)} of ${total} overall). Last practiced ${ago}.`,
+                detailKind: "needsWork",
+                detailVars: { mastery, correct: fmt(topic.correct), total, days: daysSince },
             });
         } else if (mastery < REVIEW_BELOW && daysSince >= REVIEW_AFTER_DAYS) {
             list.push({
@@ -133,6 +150,8 @@ function quizRecommendations(topics: TopicMastery[]): Recommendation[] {
                 kind: "review-soon",
                 score: 50 + Math.min(daysSince, 40),
                 detail: `${mastery}% and last practiced ${ago}. A quick review will lock it in.`,
+                detailKind: "reviewSoon",
+                detailVars: { mastery, days: daysSince },
             });
         } else if (mastery >= REVIEW_BELOW && daysSince >= KEEP_FRESH_AFTER_DAYS) {
             list.push({
@@ -140,6 +159,8 @@ function quizRecommendations(topics: TopicMastery[]): Recommendation[] {
                 kind: "keep-fresh",
                 score: 10 + Math.min(daysSince, 60) / 3,
                 detail: `Strong at ${mastery}%, but last practiced ${ago}. A short quiz keeps it fresh.`,
+                detailKind: "keepFresh",
+                detailVars: { mastery, days: daysSince },
             });
         }
     }
@@ -157,6 +178,8 @@ function cardRecommendations(topics: CardTopicStat[]): Recommendation[] {
         kind: "cards" as const,
         score: 80 + Math.min(t.struggling, 5) * 4,
         detail: `${t.struggling} of your ${plural(t.total, "flashcard")} on this topic keep coming back because you find them hard.`,
+        detailKind: "cards" as const,
+        detailVars: { total: t.total, struggling: t.struggling },
     }));
 }
 

@@ -3,9 +3,10 @@
 import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import { useQuizHistory } from "@/lib/history";
+import { useT } from "@/lib/i18n";
+import type { MessageKey } from "@/lib/i18n/en";
 import { retryProfile, saveLearningProfile, useLearningProfile } from "@/lib/profile-store";
 import {
-    LANGUAGES,
     MAX_GOAL_CHARS,
     MAX_GOALS,
     MAX_SUBJECT_CHARS,
@@ -21,18 +22,17 @@ const inputClass =
 const secondaryButton =
     "rounded-xl border border-slate-300 bg-surface px-4 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50";
 
-const formatDate = (value: string) => {
-    const [y, m, d] = value.split("-").map(Number);
-    return new Date(y, m - 1, d).toLocaleDateString(undefined, {
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-    });
+const LANGUAGE_TEXT: Record<Language, { label: MessageKey; hint: MessageKey }> = {
+    auto: { label: "profile.lang.auto", hint: "profile.lang.auto.hint" },
+    en: { label: "profile.lang.en", hint: "profile.lang.en.hint" },
+    am: { label: "profile.lang.am", hint: "profile.lang.am.hint" },
 };
+const LANGUAGE_ORDER: Language[] = ["auto", "en", "am"];
 
 type Message = { type: "ok" | "error"; text: string };
 
 function Editor({ saved }: { saved: LearningProfile }) {
+    const { t, tn, locale } = useT();
     const { attempts } = useQuizHistory();
     const today = useToday();
     const [draft, setDraft] = useState<LearningProfile>(saved);
@@ -45,6 +45,15 @@ function Editor({ saved }: { saved: LearningProfile }) {
     const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
     const summary = today === null ? null : subjectSummary(attempts, today);
 
+    const formatDate = (value: string) => {
+        const [y, m, d] = value.split("-").map(Number);
+        return new Date(y, m - 1, d).toLocaleDateString(locale === "am" ? "am-ET" : undefined, {
+            month: "short",
+            day: "numeric",
+            year: "numeric",
+        });
+    };
+
     function addSubject() {
         const name = subjectInput.trim().slice(0, MAX_SUBJECT_CHARS);
         if (!name) return;
@@ -53,7 +62,7 @@ function Editor({ saved }: { saved: LearningProfile }) {
             return;
         }
         if (draft.subjects.length >= MAX_SUBJECTS) {
-            setMessage({ type: "error", text: `You can add up to ${MAX_SUBJECTS} subjects.` });
+            setMessage({ type: "error", text: t("profile.subjectsMax", { max: MAX_SUBJECTS }) });
             return;
         }
         setDraft({ ...draft, subjects: [...draft.subjects, name] });
@@ -65,7 +74,7 @@ function Editor({ saved }: { saved: LearningProfile }) {
         const text = goalText.trim().slice(0, MAX_GOAL_CHARS);
         if (!text) return;
         if (draft.goals.length >= MAX_GOALS) {
-            setMessage({ type: "error", text: `You can have up to ${MAX_GOALS} goals.` });
+            setMessage({ type: "error", text: t("profile.goalsMax", { max: MAX_GOALS }) });
             return;
         }
         setDraft({
@@ -86,11 +95,11 @@ function Editor({ saved }: { saved: LearningProfile }) {
         try {
             const result = await saveLearningProfile(draft);
             setDraft(result);
-            setMessage({ type: "ok", text: "Saved." });
+            setMessage({ type: "ok", text: t("profile.saved") });
         } catch (e) {
             setMessage({
                 type: "error",
-                text: e instanceof Error ? e.message : "Couldn't save your profile.",
+                text: e instanceof Error ? e.message : t("profile.saveFailed"),
             });
         } finally {
             setSaving(false);
@@ -101,13 +110,11 @@ function Editor({ saved }: { saved: LearningProfile }) {
         <div className="space-y-8 rounded-2xl border border-slate-200 bg-surface p-6 shadow-sm">
             {/* Subjects */}
             <div>
-                <h3 className="text-sm font-semibold text-slate-900">Subjects you&apos;re studying</h3>
-                <p className="mt-1 text-xs text-slate-500">
-                    Pick one when you create a quiz, and your progress is grouped by subject.
-                </p>
+                <h3 className="text-sm font-semibold text-slate-900">{t("profile.subjects")}</h3>
+                <p className="mt-1 text-xs text-slate-500">{t("profile.subjectsHint")}</p>
                 <div className="mt-3 flex flex-wrap gap-2">
                     <label htmlFor="subject-input" className="sr-only">
-                        Add a subject
+                        {t("profile.addSubject")}
                     </label>
                     <input
                         id="subject-input"
@@ -120,7 +127,7 @@ function Editor({ saved }: { saved: LearningProfile }) {
                             }
                         }}
                         maxLength={MAX_SUBJECT_CHARS}
-                        placeholder="For example, Biology"
+                        placeholder={t("profile.subjectPlaceholder")}
                         className={`${inputClass} min-w-0 flex-1`}
                     />
                     <button
@@ -129,7 +136,7 @@ function Editor({ saved }: { saved: LearningProfile }) {
                         disabled={!subjectInput.trim()}
                         className={secondaryButton}
                     >
-                        Add
+                        {t("profile.add")}
                     </button>
                 </div>
 
@@ -146,13 +153,13 @@ function Editor({ saved }: { saved: LearningProfile }) {
                                         <p className="truncate text-sm font-medium text-slate-900">{subject}</p>
                                         <p className="text-xs text-slate-500">
                                             {stats
-                                                ? `${stats.quizzes} quiz${stats.quizzes === 1 ? "" : "zes"} · ${stats.mastery}% recent accuracy`
-                                                : "No quizzes yet"}
+                                                ? tn("profile.quizCount", stats.quizzes, { mastery: stats.mastery })
+                                                : t("profile.noQuizzes")}
                                         </p>
                                     </div>
                                     <button
                                         type="button"
-                                        aria-label={`Remove ${subject}`}
+                                        aria-label={t("profile.removeSubject", { name: subject })}
                                         onClick={() =>
                                             setDraft({ ...draft, subjects: draft.subjects.filter((s) => s !== subject) })
                                         }
@@ -170,9 +177,9 @@ function Editor({ saved }: { saved: LearningProfile }) {
             {/* Weekly target */}
             <div>
                 <label htmlFor="weekly-days" className="block text-sm font-semibold text-slate-900">
-                    Your weekly study target
+                    {t("profile.weekly")}
                 </label>
-                <p className="mt-1 text-xs text-slate-500">A study day is any day you take a quiz.</p>
+                <p className="mt-1 text-xs text-slate-500">{t("profile.weeklyHint")}</p>
                 <select
                     id="weekly-days"
                     value={draft.weeklyDays}
@@ -181,7 +188,7 @@ function Editor({ saved }: { saved: LearningProfile }) {
                 >
                     {[1, 2, 3, 4, 5, 6, 7].map((n) => (
                         <option key={n} value={n}>
-                            {n} day{n === 1 ? "" : "s"} a week
+                            {tn("profile.daysAWeek", n)}
                         </option>
                     ))}
                 </select>
@@ -190,39 +197,31 @@ function Editor({ saved }: { saved: LearningProfile }) {
             {/* Language */}
             <div>
                 <label htmlFor="ai-language" className="block text-sm font-semibold text-slate-900">
-                    Language for AI answers
+                    {t("profile.language")}
                 </label>
-                <p className="mt-1 text-xs text-slate-500">
-                    Used by Smart Notes, the Tutor, AI Chat, quizzes and flashcards. Menus and buttons stay
-                    in English for now.
-                </p>
+                <p className="mt-1 text-xs text-slate-500">{t("profile.languageHint")}</p>
                 <select
                     id="ai-language"
                     value={draft.language}
                     onChange={(e) => setDraft({ ...draft, language: e.target.value as Language })}
                     className={`${inputClass} mt-2 w-full max-w-xs`}
                 >
-                    {LANGUAGES.map((l) => (
-                        <option key={l.value} value={l.value}>
-                            {l.label}
+                    {LANGUAGE_ORDER.map((value) => (
+                        <option key={value} value={value}>
+                            {t(LANGUAGE_TEXT[value].label)}
                         </option>
                     ))}
                 </select>
-                <p className="mt-1 text-xs text-slate-500">
-                    {LANGUAGES.find((l) => l.value === draft.language)?.hint}
-                </p>
+                <p className="mt-1 text-xs text-slate-500">{t(LANGUAGE_TEXT[draft.language].hint)}</p>
             </div>
 
             {/* Goals */}
             <div>
-                <h3 className="text-sm font-semibold text-slate-900">Your goals</h3>
-                <p className="mt-1 text-xs text-slate-500">
-                    For example, &ldquo;Pass the Database Systems exam&rdquo;. Add a date to get reminders
-                    on your dashboard.
-                </p>
+                <h3 className="text-sm font-semibold text-slate-900">{t("profile.goals")}</h3>
+                <p className="mt-1 text-xs text-slate-500">{t("profile.goalsHint")}</p>
                 <div className="mt-3 flex flex-wrap gap-2">
                     <label htmlFor="goal-input" className="sr-only">
-                        Add a goal
+                        {t("profile.addGoal")}
                     </label>
                     <input
                         id="goal-input"
@@ -235,11 +234,11 @@ function Editor({ saved }: { saved: LearningProfile }) {
                             }
                         }}
                         maxLength={MAX_GOAL_CHARS}
-                        placeholder="Write a goal"
+                        placeholder={t("profile.goalPlaceholder")}
                         className={`${inputClass} min-w-0 flex-1`}
                     />
                     <label htmlFor="goal-date" className="sr-only">
-                        Due date (optional)
+                        {t("profile.dueDate")}
                     </label>
                     <input
                         id="goal-date"
@@ -254,7 +253,7 @@ function Editor({ saved }: { saved: LearningProfile }) {
                         disabled={!goalText.trim()}
                         className={secondaryButton}
                     >
-                        Add
+                        {t("profile.add")}
                     </button>
                 </div>
 
@@ -268,7 +267,7 @@ function Editor({ saved }: { saved: LearningProfile }) {
                                 <input
                                     type="checkbox"
                                     checked={goal.done}
-                                    aria-label={`Mark "${goal.text}" as done`}
+                                    aria-label={t("profile.markDone", { text: goal.text })}
                                     onChange={() =>
                                         setDraft({
                                             ...draft,
@@ -287,12 +286,14 @@ function Editor({ saved }: { saved: LearningProfile }) {
                                         {goal.text}
                                     </p>
                                     {goal.dueDate && (
-                                        <p className="text-xs text-slate-500">Due {formatDate(goal.dueDate)}</p>
+                                        <p className="text-xs text-slate-500">
+                                            {t("profile.due", { date: formatDate(goal.dueDate) })}
+                                        </p>
                                     )}
                                 </div>
                                 <button
                                     type="button"
-                                    aria-label={`Remove goal ${goal.text}`}
+                                    aria-label={t("profile.removeGoal", { text: goal.text })}
                                     onClick={() =>
                                         setDraft({ ...draft, goals: draft.goals.filter((g) => g.id !== goal.id) })
                                     }
@@ -313,9 +314,9 @@ function Editor({ saved }: { saved: LearningProfile }) {
                     disabled={saving || !dirty}
                     className="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                    {saving ? "Saving…" : "Save profile"}
+                    {saving ? t("common.saving") : t("profile.save")}
                 </button>
-                {dirty && !saving && <p className="text-xs text-amber-800">You have unsaved changes.</p>}
+                {dirty && !saving && <p className="text-xs text-amber-800">{t("profile.unsaved")}</p>}
                 {message && (
                     <p
                         role={message.type === "error" ? "alert" : "status"}
@@ -330,28 +331,26 @@ function Editor({ saved }: { saved: LearningProfile }) {
 }
 
 export default function LearningProfileEditor() {
+    const { t } = useT();
     const { profile, ready, error } = useLearningProfile();
 
     return (
         <section aria-labelledby="learning-profile-heading">
             <h2 id="learning-profile-heading" className="mb-4 text-lg font-semibold text-slate-900">
-                Your learning profile
+                {t("profile.title")}
             </h2>
             {!ready ? (
                 <div className="h-64 animate-pulse rounded-2xl bg-slate-100" aria-hidden="true" />
             ) : error ? (
                 <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-6 text-center">
-                    <p className="font-semibold text-red-800">We couldn&apos;t load your profile</p>
-                    <p className="mt-1 text-sm text-red-700">
-                        It&apos;s not shown so you can&apos;t accidentally overwrite it. Check your
-                        connection and try again.
-                    </p>
+                    <p className="font-semibold text-red-800">{t("profile.loadFailed")}</p>
+                    <p className="mt-1 text-sm text-red-700">{t("profile.loadFailedHint")}</p>
                     <button
                         type="button"
                         onClick={() => retryProfile()}
                         className="mt-4 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-indigo-700"
                     >
-                        Try again
+                        {t("common.tryAgain")}
                     </button>
                 </div>
             ) : (

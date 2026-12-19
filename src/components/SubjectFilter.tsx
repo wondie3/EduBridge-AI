@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
 import { NO_SUBJECT } from "@/lib/subjects";
 
 export default function SubjectFilter({
@@ -13,12 +14,13 @@ export default function SubjectFilter({
     value: string;
     onChange: (value: string) => void;
 }) {
+    const { t } = useT();
     if (subjects.length === 0) return null;
 
     return (
         <div>
             <label htmlFor={id} className="sr-only">
-                Filter by subject
+                {t("subject.filter")}
             </label>
             <select
                 id={id}
@@ -26,13 +28,13 @@ export default function SubjectFilter({
                 onChange={(e) => onChange(e.target.value)}
                 className="rounded-xl border border-slate-300 bg-surface px-3 py-2 text-sm text-slate-900"
             >
-                <option value="">All subjects</option>
+                <option value="">{t("subject.all")}</option>
                 {subjects.map((s) => (
                     <option key={s} value={s}>
                         {s}
                     </option>
                 ))}
-                <option value={NO_SUBJECT}>No subject</option>
+                <option value={NO_SUBJECT}>{t("subject.none")}</option>
             </select>
         </div>
     );

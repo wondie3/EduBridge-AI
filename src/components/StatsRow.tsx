@@ -6,17 +6,19 @@ import { ClipboardList, Lightbulb, TrendingUp } from "lucide-react";
 import PulseOnView from "@/components/PulseOnView";
 import { summarize, useQuizHistory } from "@/lib/history";
 import { SPRING_TILE } from "@/lib/card-effects";
+import { useT } from "@/lib/i18n";
 
 export default function StatsRow() {
+    const { t } = useT();
     const { attempts, ready } = useQuizHistory();
     const s = summarize(attempts);
     const empty = ready && attempts.length === 0;
 
     const cards = [
         {
-            label: "Quizzes taken",
+            label: t("stats.quizzes"),
             value: ready ? String(s.quizzes) : "–",
-            hint: empty ? "Take a quiz to get started" : "Saved to your account",
+            hint: empty ? t("stats.quizzesEmpty") : t("stats.quizzesSaved"),
             icon: ClipboardList,
             box: "border-blue-200 bg-blue-100",
             chip: "text-blue-600",
@@ -26,9 +28,9 @@ export default function StatsRow() {
             glow: "rgba(37, 99, 235, 0.55)",
         },
         {
-            label: "Overall accuracy",
+            label: t("stats.accuracy"),
             value: ready && s.accuracy !== null ? `${s.accuracy}%` : "–",
-            hint: empty ? "Shown after your first quiz" : "Across all your quizzes",
+            hint: empty ? t("stats.accuracyEmpty") : t("stats.accuracyAll"),
             icon: TrendingUp,
             box: "border-emerald-200 bg-emerald-100",
             chip: "text-emerald-600",
@@ -38,15 +40,15 @@ export default function StatsRow() {
             glow: "rgba(16, 185, 129, 0.55)",
         },
         {
-            label: "Focus topic",
+            label: t("stats.focus"),
             value: ready && s.focusTopic ? s.focusTopic : "–",
             hint: !ready
                 ? ""
                 : empty
-                    ? "We'll find it from your quizzes"
+                    ? t("stats.focusEmpty")
                     : s.focusTopic
-                        ? "Worth reviewing next"
-                        : "No weak spots yet",
+                        ? t("stats.focusNext")
+                        : t("stats.focusNone"),
             icon: Lightbulb,
             box: "border-violet-200 bg-violet-100",
             chip: "text-violet-600",
@@ -58,11 +60,11 @@ export default function StatsRow() {
     ];
 
     return (
-        <section aria-label="Your stats">
+        <section aria-label={t("stats.label")}>
             <div className="grid gap-4 sm:grid-cols-3">
                 {cards.map(
-                    ({ label, value, hint, icon: Icon, box, chip, labelColor, valueColor, valueSize, glow }) => (
-                        <PulseOnView key={label} className="flex">
+                    ({ label, value, hint, icon: Icon, box, chip, labelColor, valueColor, valueSize, glow }, i) => (
+                        <PulseOnView key={i} className="flex">
                             <Link
                                 href="/insights"
                                 style={{ "--glow": glow } as CSSProperties}
@@ -87,7 +89,7 @@ export default function StatsRow() {
             </div>
             <p className="mt-3 text-right text-sm">
                 <Link href="/insights" className="font-medium text-indigo-700 hover:underline">
-                    See all insights
+                    {t("stats.seeAll")}
                 </Link>
             </p>
         </section>

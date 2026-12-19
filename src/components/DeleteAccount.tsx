@@ -4,14 +4,20 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { resetFlashcardsCache } from "@/lib/flashcards-client";
 import { resetHistoryCache } from "@/lib/history";
+import { useT } from "@/lib/i18n";
 import { resetProfileCache } from "@/lib/profile-store";
 
-// Removes what this browser stored (chat, preferences, planner ticks), but keeps the theme.
+// Removes what this browser stored (chat, preferences, planner ticks), but keeps the theme and language.
 function clearBrowserData() {
     try {
         for (let i = window.localStorage.length - 1; i >= 0; i--) {
             const key = window.localStorage.key(i);
-            if (key && key.startsWith("edubridge:") && !key.startsWith("edubridge:theme")) {
+            if (
+                key &&
+                key.startsWith("edubridge:") &&
+                !key.startsWith("edubridge:theme") &&
+                !key.startsWith("edubridge:locale")
+            ) {
                 window.localStorage.removeItem(key);
             }
         }
@@ -23,6 +29,7 @@ function clearBrowserData() {
 
 export default function DeleteAccount() {
     const router = useRouter();
+    const { t } = useT();
     const [open, setOpen] = useState(false);
     const [text, setText] = useState("");
     const [busy, setBusy] = useState(false);
@@ -40,11 +47,7 @@ export default function DeleteAccount() {
             });
             const data = await res.json().catch(() => null);
             if (!res.ok) {
-                throw new Error(
-                    typeof data?.error === "string"
-                        ? data.error
-                        : "We couldn't delete your account. Please try again.",
-                );
+                throw new Error(typeof data?.error === "string" ? data.error : t("delete.failed"));
             }
 
             clearBrowserData();
@@ -54,7 +57,7 @@ export default function DeleteAccount() {
             setDone(true);
             window.setTimeout(() => router.replace("/"), 2500);
         } catch (e) {
-            setError(e instanceof Error ? e.message : "We couldn't delete your account.");
+            setError(e instanceof Error ? e.message : t("delete.failed"));
             setBusy(false);
         }
     }
@@ -65,43 +68,39 @@ export default function DeleteAccount() {
             className="rounded-2xl border border-red-200 bg-surface p-6 shadow-sm"
         >
             <h2 id="delete-account-heading" className="text-lg font-semibold text-red-800">
-                Delete my account
+                {t("delete.title")}
             </h2>
 
             {done ? (
                 <p role="status" className="mt-3 text-sm text-slate-700">
-                    Your account and all its data have been deleted. Taking you to the home page…
+                    {t("delete.done")}
                 </p>
             ) : !open ? (
                 <>
-                    <p className="mt-1 text-sm text-slate-600">
-                        Permanently remove your account and everything saved in it.
-                    </p>
+                    <p className="mt-1 text-sm text-slate-600">{t("delete.intro")}</p>
                     <button
                         type="button"
                         onClick={() => setOpen(true)}
                         className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-medium text-red-700 transition-colors hover:bg-red-100"
                     >
-                        Delete my account…
+                        {t("delete.open")}
                     </button>
                 </>
             ) : (
                 <div className="mt-3 space-y-4">
-                    <p className="text-sm text-slate-700">This will permanently delete:</p>
+                    <p className="text-sm text-slate-700">{t("delete.willDelete")}</p>
                     <ul className="list-disc space-y-1 pl-5 text-sm text-slate-700">
-                        <li>Your quiz history, topic scores, and progress</li>
-                        <li>Your saved notes and the files in your Library</li>
-                        <li>Your flashcard decks and review schedule</li>
-                        <li>Your profile, subjects, goals, and settings saved to your account</li>
-                        <li>Your sign-in. You can make a brand-new account later with the same email.</li>
+                        <li>{t("delete.i1")}</li>
+                        <li>{t("delete.i2")}</li>
+                        <li>{t("delete.i3")}</li>
+                        <li>{t("delete.i4")}</li>
+                        <li>{t("delete.i5")}</li>
                     </ul>
-                    <p className="text-sm font-medium text-red-800">
-                        This can&apos;t be undone. Use Download my data first if you want a copy.
-                    </p>
+                    <p className="text-sm font-medium text-red-800">{t("delete.warn")}</p>
 
                     <div>
                         <label htmlFor="delete-confirm" className="block text-sm font-medium text-slate-800">
-                            Type DELETE to confirm
+                            {t("delete.typeLabel")}
                         </label>
                         <input
                             id="delete-confirm"
@@ -125,7 +124,7 @@ export default function DeleteAccount() {
                             disabled={busy || text.trim() !== "DELETE"}
                             className="rounded-xl bg-red-600 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
                         >
-                            {busy ? "Deleting…" : "Delete everything"}
+                            {busy ? t("delete.deleting") : t("delete.confirm")}
                         </button>
                         <button
                             type="button"
@@ -137,7 +136,7 @@ export default function DeleteAccount() {
                             disabled={busy}
                             className="rounded-xl border border-slate-300 bg-surface px-5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50"
                         >
-                            Cancel
+                            {t("common.cancel")}
                         </button>
                     </div>
                 </div>

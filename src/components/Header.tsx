@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import LanguageSwitch from "@/components/LanguageSwitch";
 import UserMenu from "@/components/UserMenu";
 import PageTitle from "@/components/PageTitle";
 import ThemeToggle from "@/components/ThemeToggle";
@@ -13,6 +14,7 @@ export default function Header() {
                     <PageTitle />
                 </Suspense>
                 <div className="flex items-center gap-2">
+                    <LanguageSwitch />
                     <ThemeToggle />
                     <Suspense fallback={<div className="h-10 w-10 rounded-full bg-slate-200" />}>
                         <UserMenu />

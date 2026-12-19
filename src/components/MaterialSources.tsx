@@ -13,6 +13,7 @@ import {
     kindLabel,
     type LibraryDoc,
 } from "@/lib/files";
+import { useT } from "@/lib/i18n";
 import {
     checkFile,
     listLibrary,
@@ -40,6 +41,7 @@ type Loaded = {
 };
 
 function Sources({ value, onLoad, onHandoff }: Props) {
+    const { t, locale } = useT();
     const searchParams = useSearchParams();
     const docParam = searchParams.get("doc");
     const fileInput = useRef<HTMLInputElement>(null);
@@ -225,7 +227,7 @@ function Sources({ value, onLoad, onHandoff }: Props) {
                         className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
                     >
                         <Upload className="h-4 w-4" aria-hidden="true" />
-                        {busy ? "Reading file…" : "Upload a file"}
+                        {busy ? t("src.read") : t("src.upload")}
                     </button>
                     <button
                         type="button"
@@ -233,18 +235,15 @@ function Sources({ value, onLoad, onHandoff }: Props) {
                         className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-surface px-4 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100"
                     >
                         <LibraryIcon className="h-4 w-4" aria-hidden="true" />
-                        From my library
+                        {t("src.fromLibraryBtn")}
                     </button>
-                    <p className="text-xs text-slate-500">
-                        PDF, Word (.docx), PowerPoint (.pptx) or text, up to {maxMb} MB. You can also drop a
-                        file here.
-                    </p>
+                    <p className="text-xs text-slate-500">{t("src.hint", { mb: maxMb })}</p>
                 </div>
                 <input
                     ref={fileInput}
                     type="file"
                     accept={ACCEPT_ATTRIBUTE}
-                    aria-label="Choose a file to upload"
+                    aria-label={t("src.chooseFile")}
                     className="hidden"
                     onChange={(e) => {
                         const file = e.target.files?.[0];
@@ -264,26 +263,22 @@ function Sources({ value, onLoad, onHandoff }: Props) {
                 <p aria-live="polite" className="mt-3 flex items-center gap-2 text-sm text-slate-700">
                     <FileText className="h-4 w-4 shrink-0 text-indigo-700" aria-hidden="true" />
                     <span className="min-w-0 truncate">
-                        {loaded.fromLibrary ? "From your library: " : "Loaded: "}
+                        {loaded.fromLibrary ? t("src.loadedLibrary") : t("src.loaded")}{" "}
                         <span className="font-semibold">{loaded.label}</span>
                     </span>
                     <span className="shrink-0 text-slate-500">
-                        · {loaded.totalChars.toLocaleString()} characters
+                        · {t("src.characters", { n: loaded.totalChars.toLocaleString() })}
                     </span>
                 </p>
             )}
 
             {loaded?.truncated && (
                 <p className="mt-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-800">
-                    This file is longer than {MAX_TEXT_CHARS.toLocaleString()} characters, so only the first
-                    part was loaded. Split the file into sections to cover the rest.
+                    {t("src.truncated", { max: MAX_TEXT_CHARS.toLocaleString() })}
                 </p>
             )}
             {loaded?.ocr && (
-                <p className="mt-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-800">
-                    This looks like a scanned PDF, so its text was read by AI. Please check it for mistakes
-                    before using it.
-                </p>
+                <p className="mt-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-800">{t("src.ocr")}</p>
             )}
             {canSave && !saved && !saveOpen && (
                 <button
@@ -291,21 +286,21 @@ function Sources({ value, onLoad, onHandoff }: Props) {
                     onClick={openSave}
                     className="mt-3 text-sm font-medium text-indigo-700 hover:underline"
                 >
-                    Save to library
+                    {t("src.saveToLibrary")}
                 </button>
             )}
 
             {saveOpen && (
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                     <label htmlFor="library-title" className="sr-only">
-                        Name for this file
+                        {t("src.nameLabel")}
                     </label>
                     <input
                         id="library-title"
                         value={saveTitle}
                         onChange={(e) => setSaveTitle(e.target.value)}
                         maxLength={120}
-                        placeholder="Name this file"
+                        placeholder={t("src.namePlaceholder")}
                         className="min-w-0 flex-1 rounded-xl border border-slate-300 bg-surface px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
                     />
                     <button
@@ -314,23 +309,23 @@ function Sources({ value, onLoad, onHandoff }: Props) {
                         disabled={saving || !saveTitle.trim()}
                         className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                        {saving ? "Saving…" : "Save"}
+                        {saving ? t("common.saving") : t("common.save")}
                     </button>
                     <button
                         type="button"
                         onClick={() => setSaveOpen(false)}
                         className="rounded-xl px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100"
                     >
-                        Cancel
+                        {t("common.cancel")}
                     </button>
                 </div>
             )}
 
             {saved && (
                 <p className="mt-3 text-sm text-emerald-800" role="status">
-                    Saved to your library.{" "}
+                    {t("src.savedToLibrary")}{" "}
                     <Link href="/library" className="font-medium text-indigo-700 hover:underline">
-                        Open library
+                        {t("src.openLibrary")}
                     </Link>
                 </p>
             )}
@@ -340,21 +335,21 @@ function Sources({ value, onLoad, onHandoff }: Props) {
                     className="fixed inset-0 z-50 flex items-end justify-center sm:items-center"
                     role="dialog"
                     aria-modal="true"
-                    aria-label="Choose a file from your library"
+                    aria-label={t("src.pickerAria")}
                 >
                     <button
                         type="button"
-                        aria-label="Close"
+                        aria-label={t("src.close")}
                         onClick={() => setPickerOpen(false)}
                         className="absolute inset-0 bg-black/40 backdrop-blur-sm"
                     />
                     <div className="relative m-3 flex max-h-[80vh] w-full max-w-lg flex-col rounded-3xl border border-edge bg-surface p-5 shadow-2xl">
                         <div className="flex items-center justify-between">
-                            <h2 className="text-lg font-semibold text-slate-900">Your library</h2>
+                            <h2 className="text-lg font-semibold text-slate-900">{t("src.yourLibrary")}</h2>
                             <button
                                 type="button"
                                 onClick={() => setPickerOpen(false)}
-                                aria-label="Close"
+                                aria-label={t("src.close")}
                                 autoFocus
                                 className="rounded-lg p-1.5 text-slate-600 hover:bg-slate-100"
                             >
@@ -369,17 +364,18 @@ function Sources({ value, onLoad, onHandoff }: Props) {
                                 </p>
                             )}
                             {docs === null && !pickerError && (
-                                <p className="text-sm text-slate-500">Loading…</p>
+                                <p className="text-sm text-slate-500">{t("common.loading")}</p>
                             )}
                             {docs !== null && docs.length === 0 && (
-                                <p className="text-sm text-slate-600">
-                                    Nothing saved yet. Upload a file or paste text, then choose{" "}
-                                    <span className="font-medium">Save to library</span>, or manage files in the{" "}
-                                    <Link href="/library" className="font-medium text-indigo-700 hover:underline">
-                                        Library
+                                <div className="text-sm text-slate-600">
+                                    <p>{t("src.empty")}</p>
+                                    <Link
+                                        href="/library"
+                                        className="mt-2 inline-block font-medium text-indigo-700 hover:underline"
+                                    >
+                                        {t("src.manage")}
                                     </Link>
-                                    .
-                                </p>
+                                </div>
                             )}
                             {docs !== null && docs.length > 0 && (
                                 <ul className="space-y-2">
@@ -398,10 +394,12 @@ function Sources({ value, onLoad, onHandoff }: Props) {
                                                         {doc.title}
                                                     </span>
                                                     <span className="block text-xs text-slate-500">
-                                                        {doc.charCount.toLocaleString()} characters ·{" "}
-                                                        {new Date(doc.createdAt).toLocaleDateString(undefined, {
-                                                            month: "short",
-                                                            day: "numeric",
+                                                        {t("src.charsDate", {
+                                                            n: doc.charCount.toLocaleString(),
+                                                            date: new Date(doc.createdAt).toLocaleDateString(
+                                                                locale === "am" ? "am-ET" : undefined,
+                                                                { month: "short", day: "numeric" },
+                                                            ),
                                                         })}
                                                     </span>
                                                 </span>

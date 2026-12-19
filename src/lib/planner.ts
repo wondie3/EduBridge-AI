@@ -12,11 +12,18 @@ const QUIZ_MINUTES = 10;
 
 export type TaskKind = "flashcards" | "practice" | "quiz" | "goal";
 
+// What a task is. The screen turns this into words in the chosen language.
+export type TaskSpec =
+    | { type: "flashcards"; count: number; focus: string | null }
+    | { type: "practice"; rec: Recommendation }
+    | { type: "quiz" }
+    | { type: "goalDue"; text: string }
+    | { type: "goalOverdue"; text: string; days: number };
+
 export type PlanTask = {
     id: string;
     kind: TaskKind;
-    title: string;
-    detail: string;
+    spec: TaskSpec;
     minutes: number;
     href: string;
 };
@@ -24,7 +31,6 @@ export type PlanTask = {
 export type PlanDay = {
     index: number;
     start: number;
-    label: string;
     isStudyDay: boolean;
     tasks: PlanTask[];
     minutes: number;
@@ -52,16 +58,6 @@ function dayStart(today: number, offset: number): number {
     return d.setHours(0, 0, 0, 0);
 }
 
-function labelFor(offset: number, start: number): string {
-    if (offset === 0) return "Today";
-    if (offset === 1) return "Tomorrow";
-    return new Date(start).toLocaleDateString(undefined, {
-        weekday: "long",
-        month: "short",
-        day: "numeric",
-    });
-}
-
 const localDate = (value: string) => {
     const [y, m, d] = value.split("-").map(Number);
     return new Date(y, m - 1, d).getTime();
@@ -76,7 +72,6 @@ export function buildPlan(input: PlanInput): PlanDay[] {
     const days: PlanDay[] = starts.map((start, index) => ({
         index,
         start,
-        label: labelFor(index, start),
         isStudyDay: studyDays.includes(index),
         tasks: [],
         minutes: 0,
@@ -97,20 +92,18 @@ export function buildPlan(input: PlanInput): PlanDay[] {
         counted = dueBy[index];
         if (count <= 0) continue;
 
-        const detail =
-            struggling && !mentionedStruggling
-                ? `Start with “${struggling.label}”, which you keep missing.`
-                : "Cards you find hard come back sooner.";
-        mentionedStruggling = true;
-
         days[index].tasks.push({
             id: "flashcards",
             kind: "flashcards",
-            title: `Review ${count} flashcard${count === 1 ? "" : "s"}`,
-            detail,
+            spec: {
+                type: "flashcards",
+                count,
+                focus: struggling && !mentionedStruggling ? struggling.label : null,
+            },
             minutes: Math.max(5, Math.ceil(count * MINUTES_PER_CARD)),
             href: "/flashcards",
         });
+        mentionedStruggling = true;
     }
 
     // Practice: the topics that need the most work, shared across the study days.
@@ -121,8 +114,7 @@ export function buildPlan(input: PlanInput): PlanDay[] {
         days[index].tasks.push({
             id: `practice:${rec.key}`,
             kind: "practice",
-            title: `Practice: ${rec.label}`,
-            detail: rec.detail,
+            spec: { type: "practice", rec },
             minutes: PRACTICE_MINUTES,
             href: practiceHref(rec, docs),
         });
@@ -134,8 +126,7 @@ export function buildPlan(input: PlanInput): PlanDay[] {
             days[index].tasks.push({
                 id: "quiz",
                 kind: "quiz",
-                title: "Take a short quiz",
-                detail: "Pick something you studied recently and test yourself.",
+                spec: { type: "quiz" },
                 minutes: QUIZ_MINUTES,
                 href: "/quiz",
             });
@@ -151,11 +142,10 @@ export function buildPlan(input: PlanInput): PlanDay[] {
         days[Math.max(0, offset)].tasks.unshift({
             id: `goal:${goal.id}`,
             kind: "goal",
-            title: offset < 0 ? `Overdue: ${goal.text}` : `Goal due: ${goal.text}`,
-            detail:
+            spec:
                 offset < 0
-                    ? `This was due ${-offset} day${offset === -1 ? "" : "s"} ago. Mark it done in your profile, or move its date.`
-                    : "Make sure you're ready for this.",
+                    ? { type: "goalOverdue", text: goal.text, days: -offset }
+                    : { type: "goalDue", text: goal.text },
             minutes: 0,
             href: "/profile",
         });

@@ -112,6 +112,7 @@ cp .env.example .env.local
 | `UPSTASH_REDIS_REST_URL` | Server | From your Upstash database. |
 | `UPSTASH_REDIS_REST_TOKEN` | Server | From your Upstash database. Keep it secret. |
 | `NEXT_PUBLIC_EMAIL_SIGNIN` | Browser | Optional. Set to `true` to show the email sign-in form. Leave it unset unless you have configured custom SMTP in Supabase. |
+| `CRON_SECRET` | Server | A long random string. Vercel Cron sends it to the daily keep-alive job at `/api/cron/keep-alive`. |
 
 Never commit `.env.local`. It is listed in `.gitignore`.
 

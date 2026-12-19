@@ -1,11 +1,12 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Monitor, Moon, Sun } from "lucide-react";
 import Link from "next/link";
+import { Monitor, Moon, Sun } from "lucide-react";
 import DeleteAccount from "@/components/DeleteAccount";
 import SignOutButton from "@/components/SignOutButton";
 import { clearHistory, useQuizHistory } from "@/lib/history";
+import { setLocale, useT, type Locale } from "@/lib/i18n";
 import { savePrefs, usePrefs, type Prefs, type TutorStyle } from "@/lib/prefs";
 import { setTheme, useTheme, type ThemeChoice } from "@/lib/theme";
 
@@ -56,8 +57,8 @@ function Segmented<T extends string | number>({
                             aria-checked={active}
                             onClick={() => onChange(o.value)}
                             className={`flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-colors ${active
-                                ? "bg-surface text-indigo-700 shadow-sm"
-                                : "text-slate-600 hover:text-slate-900"
+                                    ? "bg-surface text-indigo-700 shadow-sm"
+                                    : "text-slate-600 hover:text-slate-900"
                                 }`}
                         >
                             {o.icon}
@@ -71,6 +72,7 @@ function Segmented<T extends string | number>({
 }
 
 export default function SettingsPanel() {
+    const { t, tn, locale } = useT();
     const theme = useTheme();
     const prefs = usePrefs();
     const { attempts, ready } = useQuizHistory();
@@ -90,9 +92,7 @@ export default function SettingsPanel() {
             const res = await fetch("/api/account/export");
             const data = await res.json().catch(() => null);
             if (!res.ok || !data) {
-                throw new Error(
-                    typeof data?.error === "string" ? data.error : "Couldn't prepare your data.",
-                );
+                throw new Error(typeof data?.error === "string" ? data.error : t("settings.dataFailed"));
             }
             const payload = { ...data, preferences: prefs };
             const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
@@ -105,75 +105,82 @@ export default function SettingsPanel() {
             link.remove();
             URL.revokeObjectURL(url);
         } catch (e) {
-            setDataError(e instanceof Error ? e.message : "Couldn't prepare your data.");
+            setDataError(e instanceof Error ? e.message : t("settings.dataFailed"));
         } finally {
             setExporting(false);
         }
     }
 
     async function handleClear() {
-        if (
-            !window.confirm("Delete all your quiz history from your account? This can't be undone.")
-        ) {
-            return;
-        }
+        if (!window.confirm(t("settings.clearConfirm"))) return;
         setDataError("");
         try {
             await clearHistory();
         } catch (e) {
-            setDataError(e instanceof Error ? e.message : "Couldn't clear your quiz history.");
+            setDataError(e instanceof Error ? e.message : t("settings.clearFailed"));
         }
     }
 
     return (
         <div className="space-y-6">
-            <Section title="Appearance" description="Choose how EduBridge looks on this device.">
+            <Section title={t("settings.appearance")} description={t("settings.appearanceDesc")}>
                 <Segmented<ThemeChoice>
-                    label="Theme"
+                    label={t("settings.theme")}
                     value={theme}
                     onChange={setTheme}
                     options={[
-                        { value: "light", label: "Light", icon: <Sun className="h-4 w-4" aria-hidden="true" /> },
-                        { value: "dark", label: "Dark", icon: <Moon className="h-4 w-4" aria-hidden="true" /> },
+                        {
+                            value: "light",
+                            label: t("settings.light"),
+                            icon: <Sun className="h-4 w-4" aria-hidden="true" />,
+                        },
+                        {
+                            value: "dark",
+                            label: t("settings.dark"),
+                            icon: <Moon className="h-4 w-4" aria-hidden="true" />,
+                        },
                         {
                             value: "system",
-                            label: "System",
+                            label: t("settings.system"),
                             icon: <Monitor className="h-4 w-4" aria-hidden="true" />,
                         },
                     ]}
                 />
+                <Segmented<Locale>
+                    label={t("settings.appLanguage")}
+                    value={locale}
+                    onChange={setLocale}
+                    options={[
+                        { value: "en", label: "English" },
+                        { value: "am", label: "አማርኛ" },
+                    ]}
+                />
             </Section>
 
-            <Section
-                title="Study preferences"
-                description="Defaults used by the Quiz Generator and the AI Tutor on this device."
-            >
+            <Section title={t("settings.study")} description={t("settings.studyDesc")}>
                 <Segmented<5 | 8 | 10>
-                    label="Default quiz length"
+                    label={t("settings.quizLength")}
                     value={prefs.quizCount}
                     onChange={(quizCount) => update({ quizCount })}
                     options={[
-                        { value: 5, label: "5 questions" },
-                        { value: 8, label: "8 questions" },
-                        { value: 10, label: "10 questions" },
+                        { value: 5, label: t("settings.questions", { n: 5 }) },
+                        { value: 8, label: t("settings.questions", { n: 8 }) },
+                        { value: 10, label: t("settings.questions", { n: 10 }) },
                     ]}
                 />
                 <Segmented<TutorStyle>
-                    label="Tutor reply length"
+                    label={t("settings.tutorLength")}
                     value={prefs.tutorStyle}
                     onChange={(tutorStyle) => update({ tutorStyle })}
                     options={[
-                        { value: "concise", label: "Short" },
-                        { value: "standard", label: "Standard" },
-                        { value: "detailed", label: "Detailed" },
+                        { value: "concise", label: t("settings.short") },
+                        { value: "standard", label: t("settings.standard") },
+                        { value: "detailed", label: t("settings.detailed") },
                     ]}
                 />
             </Section>
 
-            <Section
-                title="Your data"
-                description={`${attempts.length} quiz${attempts.length === 1 ? "" : "zes"} saved to your account. Download a copy of everything saved to your account, or clear your quiz history.`}
-            >
+            <Section title={t("settings.data")} description={tn("settings.dataDesc", attempts.length)}>
                 <div className="flex flex-wrap gap-3">
                     <button
                         type="button"
@@ -181,7 +188,7 @@ export default function SettingsPanel() {
                         disabled={exporting}
                         className="rounded-xl border border-slate-300 bg-surface px-4 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60"
                     >
-                        {exporting ? "Preparing…" : "Download my data"}
+                        {exporting ? t("settings.preparing") : t("settings.download")}
                     </button>
                     <button
                         type="button"
@@ -189,7 +196,7 @@ export default function SettingsPanel() {
                         disabled={attempts.length === 0}
                         className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-medium text-red-700 transition-colors hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                        Clear quiz history
+                        {t("settings.clear")}
                     </button>
                 </div>
                 {dataError && (
@@ -199,41 +206,26 @@ export default function SettingsPanel() {
                 )}
             </Section>
 
-            <Section title="Privacy" description="What happens to the things you paste and save.">
+            <Section title={t("settings.privacy")} description={t("settings.privacyDesc")}>
                 <ul className="list-disc space-y-2 pl-5 text-sm text-slate-700">
-                    <li>
-                        Text you paste or upload is sent to Google&apos;s Gemini AI to create notes, answers,
-                        quizzes, and flashcards. Please don&apos;t paste private or sensitive information.
-                    </li>
-                    <li>
-                        Saved to your account, where only you can read it: your quiz history, saved notes, the
-                        text of files in your Library (not the original files), flashcard decks and your review
-                        schedule, and your learning profile (subjects, goals, weekly target, and answer
-                        language).
-                    </li>
-                    <li>
-                        Kept only in this browser: your theme and study preferences, your AI Chat conversation,
-                        and the ticks on your planner.
-                    </li>
-                    <li>
-                        You can download everything saved to your account, or delete your account and all of
-                        it, on this page.
-                    </li>
+                    <li>{t("settings.privacy1")}</li>
+                    <li>{t("settings.privacy2")}</li>
+                    <li>{t("settings.privacy3")}</li>
+                    <li>{t("settings.privacy4")}</li>
                 </ul>
                 <p className="text-sm text-slate-700">
-                    Read the full{" "}
+                    {t("settings.legalLead")}{" "}
                     <Link href="/privacy" className="font-medium text-indigo-700 hover:underline">
-                        Privacy Policy
-                    </Link>{" "}
-                    and{" "}
-                    <Link href="/terms" className="font-medium text-indigo-700 hover:underline">
-                        Terms of Use
+                        {t("settings.privacyPolicy")}
                     </Link>
-                    .
+                    {" · "}
+                    <Link href="/terms" className="font-medium text-indigo-700 hover:underline">
+                        {t("settings.terms")}
+                    </Link>
                 </p>
             </Section>
 
-            <Section title="Account" description="Manage your session.">
+            <Section title={t("settings.account")} description={t("settings.accountDesc")}>
                 <div className="flex flex-wrap items-center gap-4">
                     <SignOutButton />
                 </div>

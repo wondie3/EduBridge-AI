@@ -7,6 +7,7 @@ import { ArrowLeft, Pencil, Trash2 } from "lucide-react";
 import StudySession from "@/components/StudySession";
 import { deleteDeck, editCard, fetchDeck, removeCard } from "@/lib/flashcards-client";
 import { MAX_BACK, MAX_FRONT, type Flashcard } from "@/lib/flashcards-types";
+import { useT, type TFunction } from "@/lib/i18n";
 import { isDue } from "@/lib/srs";
 import { useToday } from "@/lib/use-today";
 
@@ -20,11 +21,11 @@ const DAY_MS = 86_400_000;
 const inputClass =
     "w-full rounded-xl border border-slate-300 bg-surface p-3 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200";
 
-function nextReviewText(cards: Flashcard[], today: number | null): string {
+function nextReviewText(cards: Flashcard[], today: number | null, t: TFunction): string {
     if (today === null || cards.length === 0) return "";
     const next = Math.min(...cards.map((c) => Date.parse(c.dueAt)));
     const days = Math.max(1, Math.ceil((next - today) / DAY_MS));
-    return days === 1 ? "Next review: tomorrow" : `Next review: in ${days} days`;
+    return days === 1 ? t("deck.nextTomorrow") : t("deck.nextDays", { n: days });
 }
 
 function CardItem({
@@ -36,6 +37,7 @@ function CardItem({
     onChanged: (card: Flashcard) => void;
     onDeleted: (id: string) => void;
 }) {
+    const { t } = useT();
     const [editing, setEditing] = useState(false);
     const [front, setFront] = useState(card.front);
     const [back, setBack] = useState(card.back);
@@ -51,7 +53,7 @@ function CardItem({
             onChanged(updated);
             setEditing(false);
         } catch (e) {
-            setError(e instanceof Error ? e.message : "Couldn't save this card.");
+            setError(e instanceof Error ? e.message : t("deck.saveCardFailed"));
         } finally {
             setBusy(false);
         }
@@ -64,7 +66,7 @@ function CardItem({
             await removeCard(card.id);
             onDeleted(card.id);
         } catch (e) {
-            setError(e instanceof Error ? e.message : "Couldn't delete this card.");
+            setError(e instanceof Error ? e.message : t("deck.deleteCardFailed"));
             setBusy(false);
         }
     }
@@ -73,7 +75,7 @@ function CardItem({
         return (
             <li className="space-y-3 px-4 py-4">
                 <label className="block text-xs font-medium text-slate-600">
-                    Question
+                    {t("deck.question")}
                     <textarea
                         value={front}
                         onChange={(e) => setFront(e.target.value)}
@@ -83,7 +85,7 @@ function CardItem({
                     />
                 </label>
                 <label className="block text-xs font-medium text-slate-600">
-                    Answer
+                    {t("deck.answer")}
                     <textarea
                         value={back}
                         onChange={(e) => setBack(e.target.value)}
@@ -104,7 +106,7 @@ function CardItem({
                         disabled={busy || !front.trim() || !back.trim()}
                         className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
                     >
-                        {busy ? "Saving…" : "Save"}
+                        {busy ? t("common.saving") : t("common.save")}
                     </button>
                     <button
                         type="button"
@@ -115,7 +117,7 @@ function CardItem({
                         }}
                         className="rounded-xl border border-slate-300 bg-surface px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
                     >
-                        Cancel
+                        {t("common.cancel")}
                     </button>
                 </div>
             </li>
@@ -141,7 +143,7 @@ function CardItem({
             <div className="flex shrink-0 items-center gap-1">
                 <button
                     type="button"
-                    aria-label={`Edit card: ${card.front}`}
+                    aria-label={t("deck.editCard", { front: card.front })}
                     onClick={() => setEditing(true)}
                     className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-200 hover:text-slate-900"
                 >
@@ -154,12 +156,12 @@ function CardItem({
                         disabled={busy}
                         className="rounded-lg bg-red-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-50"
                     >
-                        Delete?
+                        {t("deck.deleteQ")}
                     </button>
                 ) : (
                     <button
                         type="button"
-                        aria-label={`Delete card: ${card.front}`}
+                        aria-label={t("deck.deleteCard", { front: card.front })}
                         onClick={() => setConfirming(true)}
                         className="rounded-lg p-1.5 text-slate-500 hover:bg-red-50 hover:text-red-700"
                     >
@@ -173,6 +175,7 @@ function CardItem({
 
 export default function DeckView({ id }: { id: string }) {
     const router = useRouter();
+    const { t, tn } = useT();
     const today = useToday();
     const [state, setState] = useState<State>({ status: "loading" });
     const [attempt, setAttempt] = useState(0);
@@ -191,7 +194,7 @@ export default function DeckView({ id }: { id: string }) {
                 if (!cancelled) {
                     setState({
                         status: "error",
-                        message: err instanceof Error ? err.message : "Couldn't load this deck.",
+                        message: err instanceof Error ? err.message : "",
                     });
                 }
             },
@@ -208,7 +211,7 @@ export default function DeckView({ id }: { id: string }) {
             await deleteDeck(id);
             router.push("/flashcards");
         } catch (e) {
-            setDeleteError(e instanceof Error ? e.message : "Couldn't delete this deck.");
+            setDeleteError(e instanceof Error ? e.message : t("deck.deleteFailed"));
             setDeleting(false);
         }
     }
@@ -220,7 +223,7 @@ export default function DeckView({ id }: { id: string }) {
     if (state.status === "error") {
         return (
             <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-6 text-center">
-                <p className="font-semibold text-red-800">{state.message}</p>
+                <p className="font-semibold text-red-800">{state.message || t("deck.loadFailed")}</p>
                 <div className="mt-4 flex justify-center gap-3">
                     <button
                         type="button"
@@ -230,13 +233,13 @@ export default function DeckView({ id }: { id: string }) {
                         }}
                         className="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-indigo-700"
                     >
-                        Try again
+                        {t("common.tryAgain")}
                     </button>
                     <Link
                         href="/flashcards"
                         className="rounded-xl border border-slate-300 bg-surface px-5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-100"
                     >
-                        All decks
+                        {t("deck.all")}
                     </Link>
                 </div>
             </div>
@@ -267,16 +270,16 @@ export default function DeckView({ id }: { id: string }) {
                 className="inline-flex items-center gap-1.5 text-sm font-medium text-indigo-700 hover:underline"
             >
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                All decks
+                {t("deck.all")}
             </Link>
 
             <h1 className="mt-3 text-2xl font-bold text-slate-900">{title}</h1>
             <p className="mt-1 text-sm text-slate-600">
-                {cards.length} card{cards.length === 1 ? "" : "s"}
+                {tn("cards.count", cards.length)}
                 {due.length > 0
-                    ? ` · ${due.length} due today`
+                    ? ` · ${t("deck.dueToday", { n: due.length })}`
                     : cards.length > 0
-                        ? ` · ${nextReviewText(cards, today)}`
+                        ? ` · ${nextReviewText(cards, today, t)}`
                         : ""}
             </p>
 
@@ -288,21 +291,21 @@ export default function DeckView({ id }: { id: string }) {
                         disabled={due.length === 0}
                         className="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                        {due.length > 0 ? `Study ${due.length} due` : "Nothing due"}
+                        {due.length > 0 ? t("deck.studyDue", { n: due.length }) : t("deck.nothingDue")}
                     </button>
                     <button
                         type="button"
                         onClick={() => setSession({ cards, save: false })}
                         className="rounded-xl border border-slate-300 bg-surface px-5 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100"
                     >
-                        Practice all (no schedule changes)
+                        {t("deck.practiceAll")}
                     </button>
                 </div>
             )}
 
             {cards.length === 0 ? (
                 <p className="mt-6 rounded-2xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-600">
-                    This deck has no cards left.
+                    {t("deck.noCards")}
                 </p>
             ) : (
                 <ul className="mt-6 divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200 bg-surface shadow-sm">
@@ -328,21 +331,21 @@ export default function DeckView({ id }: { id: string }) {
             <div className="mt-8 border-t border-slate-200 pt-5">
                 {confirmingDelete ? (
                     <div className="flex flex-wrap items-center gap-3">
-                        <p className="text-sm text-slate-700">Delete this deck and all its cards?</p>
+                        <p className="text-sm text-slate-700">{t("deck.confirmDelete")}</p>
                         <button
                             type="button"
                             onClick={handleDeleteDeck}
                             disabled={deleting}
                             className="rounded-xl bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
                         >
-                            {deleting ? "Deleting…" : "Yes, delete it"}
+                            {deleting ? t("deck.deleting") : t("deck.yesDelete")}
                         </button>
                         <button
                             type="button"
                             onClick={() => setConfirmingDelete(false)}
                             className="text-sm font-medium text-slate-600 hover:text-slate-900"
                         >
-                            Cancel
+                            {t("common.cancel")}
                         </button>
                     </div>
                 ) : (
@@ -351,7 +354,7 @@ export default function DeckView({ id }: { id: string }) {
                         onClick={() => setConfirmingDelete(true)}
                         className="text-sm font-medium text-red-700 hover:underline"
                     >
-                        Delete this deck
+                        {t("deck.delete")}
                     </button>
                 )}
                 {deleteError && (

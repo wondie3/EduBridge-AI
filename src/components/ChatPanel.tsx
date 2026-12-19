@@ -11,19 +11,22 @@ import {
     saveMessages,
     type ChatMessage,
 } from "@/lib/chat-store";
+import { useT } from "@/lib/i18n";
+import type { MessageKey } from "@/lib/i18n/en";
 
 const MAX_INPUT = 4000;
 
-const SUGGESTIONS = [
-    "Explain photosynthesis in simple words",
-    "Help me understand how derivatives work",
-    "How do I write a strong thesis statement?",
-    "Make me a study plan for exams in two weeks",
+const SUGGESTION_KEYS: MessageKey[] = [
+    "chat.suggestion1",
+    "chat.suggestion2",
+    "chat.suggestion3",
+    "chat.suggestion4",
 ];
 
 const noopSubscribe = () => () => { };
 
 function Chat({ initialInput }: { initialInput: string }) {
+    const { t } = useT();
     const [messages, setMessages] = useState<ChatMessage[]>(() => loadMessages());
     const [input, setInput] = useState(initialInput);
     const [streaming, setStreaming] = useState(false);
@@ -64,7 +67,7 @@ function Chat({ initialInput }: { initialInput: string }) {
         const text = raw.trim();
         if (!text || streaming) return;
         if (text.length > MAX_INPUT) {
-            setError(`Your message is too long (max ${MAX_INPUT.toLocaleString()} characters).`);
+            setError(t("chat.tooLong", { max: MAX_INPUT.toLocaleString() }));
             return;
         }
 
@@ -87,11 +90,7 @@ function Chat({ initialInput }: { initialInput: string }) {
 
             if (!res.ok || !res.body) {
                 const data = await res.json().catch(() => null);
-                throw new Error(
-                    typeof data?.error === "string"
-                        ? data.error
-                        : "Something went wrong. Please try again.",
-                );
+                throw new Error(typeof data?.error === "string" ? data.error : t("common.somethingWrong"));
             }
 
             const reader = res.body.getReader();
@@ -106,7 +105,7 @@ function Chat({ initialInput }: { initialInput: string }) {
         } catch (e) {
             // A reply the student stopped on purpose is not an error.
             if (!controller.signal.aborted) {
-                setError(e instanceof Error ? e.message : "Something went wrong. Please try again.");
+                setError(e instanceof Error ? e.message : t("common.somethingWrong"));
             }
         } finally {
             abortRef.current = null;
@@ -160,7 +159,7 @@ function Chat({ initialInput }: { initialInput: string }) {
                         className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-surface px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100"
                     >
                         <Plus className="h-4 w-4" aria-hidden="true" />
-                        New chat
+                        {t("chat.newChat")}
                     </button>
                 </div>
             )}
@@ -170,27 +169,28 @@ function Chat({ initialInput }: { initialInput: string }) {
                     <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-600 to-blue-500 text-white">
                         <Bot className="h-7 w-7" aria-hidden="true" />
                     </span>
-                    <h2 className="mt-4 text-xl font-semibold text-slate-900">
-                        What would you like to learn today?
-                    </h2>
-                    <p className="mt-1 text-sm text-slate-600">
-                        Ask about any school or study topic. No files needed.
-                    </p>
+                    <h2 className="mt-4 text-xl font-semibold text-slate-900">{t("chat.emptyTitle")}</h2>
+                    <p className="mt-1 text-sm text-slate-600">{t("chat.emptyHint")}</p>
                     <div className="mt-6 grid gap-2 sm:grid-cols-2">
-                        {SUGGESTIONS.map((suggestion) => (
+                        {SUGGESTION_KEYS.map((key) => (
                             <button
-                                key={suggestion}
+                                key={key}
                                 type="button"
-                                onClick={() => send(suggestion)}
+                                onClick={() => send(t(key))}
                                 className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-left text-sm text-slate-700 transition-colors hover:border-indigo-300 hover:bg-indigo-50"
                             >
-                                {suggestion}
+                                {t(key)}
                             </button>
                         ))}
                     </div>
                 </section>
             ) : (
-                <div role="log" aria-label="Conversation" aria-busy={streaming} className="space-y-5">
+                <div
+                    role="log"
+                    aria-label={t("chat.conversation")}
+                    aria-busy={streaming}
+                    className="space-y-5"
+                >
                     {messages.map((m, i) =>
                         m.role === "user" ? (
                             <div key={i} className="flex justify-end">
@@ -207,7 +207,7 @@ function Chat({ initialInput }: { initialInput: string }) {
                                     {m.content ? (
                                         <ChatMarkdown>{m.content}</ChatMarkdown>
                                     ) : (
-                                        <p className="text-sm text-slate-500">Thinking…</p>
+                                        <p className="text-sm text-slate-500">{t("chat.thinking")}</p>
                                     )}
                                     {m.content && !(streaming && i === messages.length - 1) && (
                                         <>
@@ -221,7 +221,7 @@ function Chat({ initialInput }: { initialInput: string }) {
                                                 ) : (
                                                     <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                                                 )}
-                                                {copied === i ? "Copied" : "Copy"}
+                                                {copied === i ? t("chat.copied") : t("chat.copy")}
                                             </button>
                                             <HandoffButtons text={m.content} />
                                         </>
@@ -242,7 +242,7 @@ function Chat({ initialInput }: { initialInput: string }) {
                     <span>{error}</span>
                     {lastMessage?.role === "user" && (
                         <button type="button" onClick={retry} className="font-medium underline">
-                            Try again
+                            {t("common.tryAgain")}
                         </button>
                     )}
                 </div>
@@ -251,7 +251,7 @@ function Chat({ initialInput }: { initialInput: string }) {
             <div className="sticky bottom-[6.5rem] z-20 mt-6 md:bottom-4">
                 <div className="flex items-end gap-2 rounded-2xl border border-edge bg-surface/85 p-2 shadow-[0_8px_30px_rgba(79,70,229,0.15)] backdrop-blur-xl">
                     <label htmlFor="chat-input" className="sr-only">
-                        Message
+                        {t("chat.message")}
                     </label>
                     <textarea
                         id="chat-input"
@@ -266,14 +266,14 @@ function Chat({ initialInput }: { initialInput: string }) {
                         }}
                         rows={Math.min(6, Math.max(1, input.split("\n").length))}
                         maxLength={MAX_INPUT}
-                        placeholder="Ask a question…"
+                        placeholder={t("chat.placeholder")}
                         className="max-h-40 min-h-11 flex-1 resize-none bg-transparent px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none"
                     />
                     {streaming ? (
                         <button
                             type="button"
                             onClick={stop}
-                            aria-label="Stop generating"
+                            aria-label={t("chat.stop")}
                             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-700 text-white transition hover:brightness-110"
                         >
                             <Square className="h-4 w-4" aria-hidden="true" />
@@ -283,16 +283,14 @@ function Chat({ initialInput }: { initialInput: string }) {
                             type="button"
                             onClick={() => send(input)}
                             disabled={!input.trim()}
-                            aria-label="Send message"
+                            aria-label={t("chat.send")}
                             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             <Send className="h-4 w-4" aria-hidden="true" />
                         </button>
                     )}
                 </div>
-                <p className="mt-2 text-center text-xs text-slate-500">
-                    AI can make mistakes, so check important facts. This chat focuses on study topics.
-                </p>
+                <p className="mt-2 text-center text-xs text-slate-500">{t("chat.disclaimer")}</p>
             </div>
         </div>
     );

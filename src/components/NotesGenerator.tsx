@@ -8,11 +8,13 @@ import NotesView from "@/components/NotesView";
 import ExportButtons from "@/components/ExportButtons";
 import NotesToFlashcards from "@/components/NotesToFlashcards";
 import SubjectPicker from "@/components/SubjectPicker";
+import { useT } from "@/lib/i18n";
 import type { SmartNotes } from "@/lib/notes-types";
 import { NOTES_MODES, type NotesMode, type SectionKey } from "@/lib/notes-modes";
 import { createSavedNote, updateSavedNote } from "@/lib/saved-notes-client";
 
 export default function NotesGenerator() {
+    const { t } = useT();
     const [material, setMaterial] = useState("");
     const [mode, setMode] = useState<NotesMode>("detailed");
     const [notes, setNotes] = useState<SmartNotes | null>(null);
@@ -49,11 +51,11 @@ export default function NotesGenerator() {
                 body: JSON.stringify({ material, mode }),
             });
             const data = await res.json();
-            if (!res.ok) throw new Error(data.error ?? "Something went wrong.");
+            if (!res.ok) throw new Error(data.error ?? t("common.somethingWrong"));
             setNotes(data.notes);
             setGenerated({ material, mode });
         } catch (e) {
-            setError(e instanceof Error ? e.message : "Something went wrong.");
+            setError(e instanceof Error ? e.message : t("common.somethingWrong"));
         } finally {
             setLoading(false);
         }
@@ -75,11 +77,11 @@ export default function NotesGenerator() {
                 }),
             });
             const data = await res.json();
-            if (!res.ok) throw new Error(data.error ?? "Something went wrong.");
+            if (!res.ok) throw new Error(data.error ?? t("common.somethingWrong"));
             setNotes((prev) => (prev ? { ...prev, [section]: data.value } : prev));
             setVersion((v) => v + 1);
         } catch (e) {
-            setRegenError(e instanceof Error ? e.message : "Something went wrong.");
+            setRegenError(e instanceof Error ? e.message : t("common.somethingWrong"));
         } finally {
             setRegenerating(null);
         }
@@ -103,13 +105,13 @@ export default function NotesGenerator() {
             }
             setSavedVersion(version);
         } catch (e) {
-            setSaveError(e instanceof Error ? e.message : "Couldn't save these notes.");
+            setSaveError(e instanceof Error ? e.message : t("notes.saveFailed"));
         } finally {
             setSaving(false);
         }
     }
 
-    const modeLabel = NOTES_MODES.find((m) => m.value === generated?.mode)?.label ?? "";
+    const generatedMode = NOTES_MODES.find((m) => m.value === generated?.mode);
     const isSaved = savedId !== null && savedVersion === version;
 
     return (
@@ -117,7 +119,7 @@ export default function NotesGenerator() {
             <section className="no-print rounded-2xl border border-slate-200 bg-surface p-6 shadow-sm">
                 <MaterialSources value={material} onLoad={setMaterial} />
                 <label htmlFor="material" className="block text-sm font-medium text-slate-700">
-                    Paste your class material
+                    {t("notes.material")}
                 </label>
                 <textarea
                     id="material"
@@ -125,14 +127,18 @@ export default function NotesGenerator() {
                     onChange={(e) => setMaterial(e.target.value)}
                     rows={10}
                     maxLength={40000}
-                    placeholder="Paste lecture notes, a textbook section, or slides text here…"
+                    placeholder={t("notes.placeholder")}
                     className="mt-2 w-full rounded-xl border border-slate-300 bg-surface p-3 text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
                 />
-                <p className="mt-2 text-xs text-slate-500">{material.length} / 40000 characters</p>
+                <p className="mt-2 text-xs text-slate-500">{t("common.chars", { count: material.length })}</p>
 
                 <div className="mt-5">
-                    <p className="text-sm font-medium text-slate-700">Notes style</p>
-                    <div role="radiogroup" aria-label="Notes style" className="mt-2 grid gap-2 sm:grid-cols-3">
+                    <p className="text-sm font-medium text-slate-700">{t("notes.styleLabel")}</p>
+                    <div
+                        role="radiogroup"
+                        aria-label={t("notes.styleLabel")}
+                        className="mt-2 grid gap-2 sm:grid-cols-3"
+                    >
                         {NOTES_MODES.map((m) => {
                             const active = mode === m.value;
                             return (
@@ -142,18 +148,16 @@ export default function NotesGenerator() {
                                     role="radio"
                                     aria-checked={active}
                                     onClick={() => setMode(m.value)}
-                                    className={`rounded-xl border p-3 text-left transition-colors ${active
-                                            ? "border-indigo-500 bg-indigo-50"
-                                            : "border-slate-300 hover:bg-slate-50"
+                                    className={`rounded-xl border p-3 text-left transition-colors ${active ? "border-indigo-500 bg-indigo-50" : "border-slate-300 hover:bg-slate-50"
                                         }`}
                                 >
                                     <span
                                         className={`block text-sm font-semibold ${active ? "text-indigo-700" : "text-slate-800"
                                             }`}
                                     >
-                                        {m.label}
+                                        {t(m.labelKey)}
                                     </span>
-                                    <span className="block text-xs text-slate-500">{m.hint}</span>
+                                    <span className="block text-xs text-slate-500">{t(m.hintKey)}</span>
                                 </button>
                             );
                         })}
@@ -166,7 +170,7 @@ export default function NotesGenerator() {
                         disabled={loading || material.trim().length < 40}
                         className="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                        {loading ? "Creating notes…" : "Create notes"}
+                        {loading ? t("notes.creating") : t("notes.create")}
                     </button>
                 </div>
                 <SlowHint active={loading} />
@@ -182,7 +186,10 @@ export default function NotesGenerator() {
                     <div className="no-print flex flex-wrap items-center justify-between gap-3">
                         <div className="flex flex-wrap items-center gap-3">
                             <p className="text-sm text-slate-600">
-                                Style: <span className="font-medium text-slate-900">{modeLabel}</span>
+                                {t("notes.style")}{" "}
+                                <span className="font-medium text-slate-900">
+                                    {generatedMode ? t(generatedMode.labelKey) : ""}
+                                </span>
                             </p>
                             <div className="w-44">
                                 <SubjectPicker
@@ -204,12 +211,12 @@ export default function NotesGenerator() {
                                 className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
                             >
                                 {saving
-                                    ? "Saving…"
+                                    ? t("common.saving")
                                     : isSaved
-                                        ? "Saved"
+                                        ? t("notes.savedBtn")
                                         : savedId
-                                            ? "Update saved notes"
-                                            : "Save to my notes"}
+                                            ? t("notes.update")
+                                            : t("notes.save")}
                             </button>
                             <NotesToFlashcards notes={notes} />
                             <ExportButtons notes={notes} />
@@ -218,18 +225,17 @@ export default function NotesGenerator() {
 
                     {isSaved && savedId && (
                         <p role="status" className="no-print text-sm text-emerald-800">
-                            Saved.{" "}
+                            {t("notes.savedMsg")}{" "}
                             <Link
                                 href={`/notes/saved/${savedId}`}
                                 className="font-medium text-indigo-700 hover:underline"
                             >
-                                Open it
-                            </Link>{" "}
-                            or find it in{" "}
-                            <Link href="/library?tab=notes" className="font-medium text-indigo-700 hover:underline">
-                                Library, Saved notes
+                                {t("notes.openIt")}
                             </Link>
-                            .
+                            {" · "}
+                            <Link href="/library?tab=notes" className="font-medium text-indigo-700 hover:underline">
+                                {t("notes.findIn")}
+                            </Link>
                         </p>
                     )}
 

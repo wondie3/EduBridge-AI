@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useT } from "@/lib/i18n";
 
 export default function SlowHint({
     active,
@@ -9,6 +10,7 @@ export default function SlowHint({
     active: boolean;
     afterMs?: number;
 }) {
+    const { t } = useT();
     const [slow, setSlow] = useState(false);
 
     useEffect(() => {
@@ -23,7 +25,7 @@ export default function SlowHint({
     if (!active || !slow) return null;
     return (
         <p role="status" className="mt-3 text-sm text-slate-600">
-            Still working… long files can take up to a minute.
+            {t("slow.hint")}
         </p>
     );
 }

@@ -3,22 +3,49 @@
 import Link from "next/link";
 import { useCardStats } from "@/lib/flashcards-client";
 import { useQuizHistory } from "@/lib/history";
+import { useT, type TFunction, type TnFunction } from "@/lib/i18n";
+import type { MessageKey } from "@/lib/i18n/en";
 import { useLearningProfile } from "@/lib/profile-store";
-import { buildStudyStatus, type ReasonKind } from "@/lib/study-next";
+import { buildStudyStatus, type ReasonKind, type Recommendation } from "@/lib/study-next";
 import { useSubjectMaterial } from "@/lib/subject-material";
 import { useToday } from "@/lib/use-today";
 
-const KIND: Record<ReasonKind, { label: string; chip: string }> = {
-    "needs-work": { label: "Needs work", chip: "bg-rose-100 text-rose-800" },
-    "review-soon": { label: "Review soon", chip: "bg-amber-100 text-amber-800" },
-    "keep-fresh": { label: "Keep it fresh", chip: "bg-emerald-100 text-emerald-800" },
-    "more-practice": { label: "Practice more", chip: "bg-sky-100 text-sky-800" },
-    cards: { label: "Flashcards", chip: "bg-violet-100 text-violet-800" },
+const KIND: Record<ReasonKind, { labelKey: MessageKey; chip: string }> = {
+    "needs-work": { labelKey: "kind.needsWork", chip: "bg-rose-100 text-rose-800" },
+    "review-soon": { labelKey: "kind.reviewSoon", chip: "bg-amber-100 text-amber-800" },
+    "keep-fresh": { labelKey: "kind.keepFresh", chip: "bg-emerald-100 text-emerald-800" },
+    "more-practice": { labelKey: "kind.morePractice", chip: "bg-sky-100 text-sky-800" },
+    cards: { labelKey: "kind.cards", chip: "bg-violet-100 text-violet-800" },
 };
 
 const cardClass = "rounded-2xl border border-slate-200 bg-surface p-6 shadow-sm";
 const actionClass =
     "rounded-full bg-indigo-100 px-3.5 py-1.5 text-xs font-semibold text-indigo-700 transition-colors hover:bg-indigo-200";
+
+// Writes the recommendation's explanation in the chosen language.
+function detailText(rec: Recommendation, t: TFunction, tn: TnFunction): string {
+    const v = rec.detailVars;
+    const days = v.days ?? 0;
+    const ago = days === 0 ? t("ago.today") : tn("ago.days", days);
+
+    switch (rec.detailKind) {
+        case "morePractice":
+            return tn("detail.morePractice", v.count ?? 0);
+        case "needsWork":
+            return t("detail.needsWork", {
+                mastery: v.mastery ?? 0,
+                correct: v.correct ?? "0",
+                total: v.total ?? 0,
+                ago,
+            });
+        case "reviewSoon":
+            return t("detail.reviewSoon", { mastery: v.mastery ?? 0, ago });
+        case "keepFresh":
+            return t("detail.keepFresh", { mastery: v.mastery ?? 0, ago });
+        case "cards":
+            return tn("detail.cards", v.total ?? 0, { struggling: v.struggling ?? 0 });
+    }
+}
 
 export default function StudyNext({
     limit = 3,
@@ -29,6 +56,7 @@ export default function StudyNext({
     showAllLink?: boolean;
     hideWhenEmpty?: boolean;
 }) {
+    const { t, tn } = useT();
     const history = useQuizHistory();
     const { profile, ready: profileReady } = useLearningProfile();
     const cardStats = useCardStats();
@@ -48,25 +76,21 @@ export default function StudyNext({
         return (
             <section aria-labelledby="study-next-heading" className={cardClass}>
                 <h2 id="study-next-heading" className="text-lg font-semibold text-slate-900">
-                    What to study next
+                    {t("next.title")}
                 </h2>
-                <p className="mt-2 text-sm text-slate-600">
-                    Take your first quiz or review some flashcards, and we&apos;ll start recommending what to
-                    study, based on what you get right and wrong. Setting your subjects and goals in your
-                    profile makes it more personal.
-                </p>
+                <p className="mt-2 text-sm text-slate-600">{t("next.emptyBody")}</p>
                 <div className="mt-4 flex flex-wrap gap-3">
                     <Link
                         href="/quiz"
                         className="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-indigo-700"
                     >
-                        Take a quiz
+                        {t("next.takeQuiz")}
                     </Link>
                     <Link
                         href="/profile"
                         className="rounded-xl border border-slate-300 bg-surface px-5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-100"
                     >
-                        Set up my profile
+                        {t("next.setupProfile")}
                     </Link>
                 </div>
             </section>
@@ -75,31 +99,31 @@ export default function StudyNext({
 
     const remaining = Math.max(0, status.weeklyTarget - status.studyDays);
     const goal = status.goal;
-    const goalText = goal
-        ? goal.daysLeft < 0
-            ? `“${goal.text}” was due ${Math.abs(goal.daysLeft)} day${Math.abs(goal.daysLeft) === 1 ? "" : "s"} ago`
-            : goal.daysLeft === 0
-                ? `“${goal.text}” is due today`
-                : `“${goal.text}” is due in ${goal.daysLeft} day${goal.daysLeft === 1 ? "" : "s"}`
-        : "";
+    let goalText = "";
+    if (goal) {
+        goalText =
+            goal.daysLeft < 0
+                ? tn("goal.overdue", Math.abs(goal.daysLeft), { text: goal.text })
+                : goal.daysLeft === 0
+                    ? t("goal.today", { text: goal.text })
+                    : tn("goal.soon", goal.daysLeft, { text: goal.text });
+    }
 
     return (
         <section aria-labelledby="study-next-heading" className={cardClass}>
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                     <h2 id="study-next-heading" className="text-lg font-semibold text-slate-900">
-                        What to study next
+                        {t("next.title")}
                     </h2>
-                    <p className="mt-1 text-sm text-slate-600">
-                        Based on your quizzes and flashcards. Recent results count more than old ones.
-                    </p>
+                    <p className="mt-1 text-sm text-slate-600">{t("next.subtitle")}</p>
                 </div>
                 <div className="flex gap-4 text-sm font-medium">
                     <Link href="/planner" className="text-indigo-700 hover:underline">
-                        Plan my week
+                        {t("next.planWeek")}
                     </Link>
                     <Link href="/profile" className="text-indigo-700 hover:underline">
-                        Subjects and goals
+                        {t("next.subjectsGoals")}
                     </Link>
                 </div>
             </div>
@@ -116,8 +140,12 @@ export default function StudyNext({
                 </div>
                 <p>
                     {remaining === 0
-                        ? `You've reached your weekly target (${status.studyDays} study days in the last 7 days).`
-                        : `${status.studyDays} of ${status.weeklyTarget} study days in the last 7 days. ${remaining} more to reach your target.`}
+                        ? tn("week.reached", status.studyDays)
+                        : t("week.progress", {
+                            done: status.studyDays,
+                            target: status.weeklyTarget,
+                            left: remaining,
+                        })}
                 </p>
             </div>
 
@@ -126,15 +154,12 @@ export default function StudyNext({
                     className={`mt-3 rounded-xl px-3 py-2 text-sm ${goal.daysLeft <= 7 ? "bg-amber-50 text-amber-800" : "bg-slate-50 text-slate-700"
                         }`}
                 >
-                    Your goal {goalText}.
+                    {goalText}
                 </p>
             )}
 
             {status.recommendations.length === 0 ? (
-                <p className="mt-4 text-sm text-slate-700">
-                    Nothing is slipping right now. Keep going with a new quiz or a flashcard session to stay
-                    sharp.
-                </p>
+                <p className="mt-4 text-sm text-slate-700">{t("next.allGood")}</p>
             ) : (
                 <ul className="mt-4 space-y-3">
                     {status.recommendations.map((rec) => {
@@ -153,14 +178,14 @@ export default function StudyNext({
                             rec.source === "cards"
                                 ? {
                                     href: rec.deckId ? `/flashcards/${rec.deckId}` : "/flashcards",
-                                    label: "Review flashcards",
+                                    label: t("action.reviewCards"),
                                 }
                                 : {
                                     href:
                                         `/quiz?focus=${encodeURIComponent(rec.label)}` +
                                         (rec.subject ? `&subject=${encodeURIComponent(rec.subject)}` : "") +
                                         (doc ? `&doc=${doc.id}` : ""),
-                                    label: "Practice",
+                                    label: t("action.practice"),
                                 };
                         const explain = `/chat?q=${encodeURIComponent(
                             `Explain "${rec.label}" in simple terms with a short example, then ask me two practice questions.`,
@@ -172,7 +197,7 @@ export default function StudyNext({
                                     <span
                                         className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${style.chip}`}
                                     >
-                                        {style.label}
+                                        {t(style.labelKey)}
                                     </span>
                                     {rec.subject && (
                                         <span className="rounded-full bg-indigo-100 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-700">
@@ -181,10 +206,10 @@ export default function StudyNext({
                                     )}
                                 </div>
                                 <p className="mt-2 font-semibold text-slate-900">{rec.label}</p>
-                                <p className="mt-1 text-sm text-slate-600">{rec.detail}</p>
+                                <p className="mt-1 text-sm text-slate-600">{detailText(rec, t, tn)}</p>
                                 {rec.source === "quiz" && doc && (
                                     <p className="mt-1 text-xs text-slate-500">
-                                        Practice uses your file “{doc.title}”.
+                                        {t("next.usesFile", { title: doc.title })}
                                     </p>
                                 )}
                                 <div className="mt-3 flex flex-wrap gap-2">
@@ -193,11 +218,11 @@ export default function StudyNext({
                                     </Link>
                                     {savedNote && (
                                         <Link href={`/notes/saved/${savedNote.id}`} className={actionClass}>
-                                            Open my notes
+                                            {t("action.openNotes")}
                                         </Link>
                                     )}
                                     <Link href={explain} className={actionClass}>
-                                        Explain it
+                                        {t("action.explain")}
                                     </Link>
                                 </div>
                             </li>
@@ -209,7 +234,7 @@ export default function StudyNext({
             {showAllLink && (
                 <p className="mt-4 text-right text-sm">
                     <Link href="/insights" className="font-medium text-indigo-700 hover:underline">
-                        See all insights
+                        {t("stats.seeAll")}
                     </Link>
                 </p>
             )}

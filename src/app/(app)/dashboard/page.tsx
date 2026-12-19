@@ -7,12 +7,13 @@ import WelcomeHeading from "@/components/WelcomeHeading";
 import StatsRow from "@/components/StatsRow";
 import ProgressPanel from "@/components/ProgressPanel";
 import StudyNext from "@/components/StudyNext";
+import DueCardsBanner from "@/components/DueCardsBanner";
 import LegacyHistoryBanner from "@/components/LegacyHistoryBanner";
 import PulseOnView from "@/components/PulseOnView";
+import T from "@/components/T";
 import ToolPanel from "@/components/ToolPanel";
 import { InsightsArt, NotesArt, QuizArt, TutorArt } from "@/components/ToolArt";
 import { SPRING_BANNER } from "@/lib/card-effects";
-import DueCardsBanner from "@/components/DueCardsBanner";
 
 export default function Dashboard() {
   return (
@@ -38,21 +39,20 @@ export default function Dashboard() {
                 <WelcomeHeading />
               </Suspense>
               <p className="mt-3 max-w-xl text-white/85">
-                Paste your notes or lecture material and let EduBridge help you understand,
-                practice, and track your progress.
+                <T k="dash.banner" />
               </p>
               <div className="mt-5 flex flex-wrap gap-3">
                 <Link
                   href="/notes"
                   className="rounded-full bg-surface px-5 py-2.5 text-sm font-semibold text-indigo-700 transition-colors hover:bg-indigo-50"
                 >
-                  Make notes
+                  <T k="dash.makeNotes" />
                 </Link>
                 <Link
                   href="/tutor"
                   className="rounded-full border border-white/40 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-white/10"
                 >
-                  Ask the Tutor
+                  <T k="common.askTutor" />
                 </Link>
               </div>
             </div>
@@ -84,56 +84,78 @@ export default function Dashboard() {
       </div>
 
       {/* Study tools */}
-      <h2 className="mt-10 text-xl font-bold text-slate-900">Your study tools</h2>
-      <p className="mt-1 text-sm text-slate-600">Pick a tool and paste your material to begin.</p>
+      <h2 className="mt-10 text-xl font-bold text-slate-900">
+        <T k="dash.toolsTitle" />
+      </h2>
+      <p className="mt-1 text-sm text-slate-600">
+        <T k="dash.toolsHint" />
+      </p>
 
       <div className="stagger-children mt-5 space-y-6">
         <ToolPanel
           theme="indigo"
-          eyebrow="Smart"
-          title="Notes"
-          description="Paste lecture material and get a summary, key concepts, how the ideas connect, and review questions with answers."
-          chips={["Summary", "Key concepts", "Review questions"]}
+          eyebrow={<T k="tool.notes.eyebrow" />}
+          title={<T k="tool.notes.title" />}
+          description={<T k="tool.notes.desc" />}
+          chips={[
+            <T key="1" k="tool.notes.chip1" />,
+            <T key="2" k="tool.notes.chip2" />,
+            <T key="3" k="tool.notes.chip3" />,
+          ]}
           href="/notes"
-          cta="Open Smart Notes"
+          cta={<T k="tool.notes.cta" />}
           art={<NotesArt />}
         />
         <ToolPanel
           theme="navy"
           reverse
-          eyebrow="AI Study"
-          title="Tutor"
-          description="Ask questions about your material. The tutor answers from your text and says when something isn't covered."
-          chips={["Answers from your text", "Plain language", "Follow-up questions"]}
+          eyebrow={<T k="tool.tutor.eyebrow" />}
+          title={<T k="tool.tutor.title" />}
+          description={<T k="tool.tutor.desc" />}
+          chips={[
+            <T key="1" k="tool.tutor.chip1" />,
+            <T key="2" k="tool.tutor.chip2" />,
+            <T key="3" k="tool.tutor.chip3" />,
+          ]}
           href="/tutor"
-          cta="Ask the Tutor"
+          cta={<T k="tool.tutor.cta" />}
           art={<TutorArt />}
         />
         <ToolPanel
           theme="amber"
-          eyebrow="Quiz"
-          title="Generator"
-          description="Turn your material into a quiz, with an explanation for every answer, including why the wrong options are tempting."
-          chips={["Multiple choice", "Why-not explanations", "Topic scores"]}
+          eyebrow={<T k="tool.quiz.eyebrow" />}
+          title={<T k="tool.quiz.title" />}
+          description={<T k="tool.quiz.desc" />}
+          chips={[
+            <T key="1" k="tool.quiz.chip1" />,
+            <T key="2" k="tool.quiz.chip2" />,
+            <T key="3" k="tool.quiz.chip3" />,
+          ]}
           href="/quiz"
-          cta="Take a quiz"
+          cta={<T k="tool.quiz.cta" />}
           art={<QuizArt />}
         />
         <ToolPanel
           theme="purple"
           reverse
-          eyebrow="Learning"
-          title="Insights"
-          description="See which topics need more attention and how your scores are changing, based on your quizzes."
-          chips={["Weak topics", "Score trend", "Study streak"]}
+          eyebrow={<T k="tool.insights.eyebrow" />}
+          title={<T k="tool.insights.title" />}
+          description={<T k="tool.insights.desc" />}
+          chips={[
+            <T key="1" k="tool.insights.chip1" />,
+            <T key="2" k="tool.insights.chip2" />,
+            <T key="3" k="tool.insights.chip3" />,
+          ]}
           href="/insights"
-          cta="See my insights"
+          cta={<T k="tool.insights.cta" />}
           art={<InsightsArt />}
         />
       </div>
 
       {/* Progress */}
-      <h2 className="mt-12 text-xl font-bold text-slate-900">Your progress</h2>
+      <h2 className="mt-12 text-xl font-bold text-slate-900">
+        <T k="dash.progressTitle" />
+      </h2>
       <div className="mt-4">
         <ProgressPanel />
       </div>

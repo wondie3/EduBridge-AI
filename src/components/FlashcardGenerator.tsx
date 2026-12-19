@@ -7,11 +7,13 @@ import MaterialSources from "@/components/MaterialSources";
 import SlowHint from "@/components/SlowHint";
 import { createDeck, generateCards } from "@/lib/flashcards-client";
 import { CARD_COUNTS, MAX_TITLE, type NewCard } from "@/lib/flashcards-types";
+import { useT } from "@/lib/i18n";
 
 type Draft = { title: string; cards: NewCard[]; notice?: string };
 
 export default function FlashcardGenerator() {
     const router = useRouter();
+    const { t, tn } = useT();
     const [material, setMaterial] = useState("");
     const [count, setCount] = useState<number>(15);
     const [draft, setDraft] = useState<Draft | null>(null);
@@ -27,7 +29,7 @@ export default function FlashcardGenerator() {
             const data = await generateCards(material, count);
             setDraft({ title: data.title, cards: data.cards, notice: data.notice });
         } catch (e) {
-            setError(e instanceof Error ? e.message : "Something went wrong.");
+            setError(e instanceof Error ? e.message : t("common.somethingWrong"));
         } finally {
             setGenerating(false);
         }
@@ -41,7 +43,7 @@ export default function FlashcardGenerator() {
             const id = await createDeck(draft.title.trim() || "Flashcards", draft.cards);
             router.push(`/flashcards/${id}`);
         } catch (e) {
-            setError(e instanceof Error ? e.message : "Couldn't save your deck.");
+            setError(e instanceof Error ? e.message : t("cards.make.saveFailed"));
             setSaving(false);
         }
     }
@@ -50,18 +52,15 @@ export default function FlashcardGenerator() {
         <section aria-labelledby="create-deck-heading" className="space-y-6">
             <div className="rounded-2xl border border-slate-200 bg-surface p-6 shadow-sm">
                 <h2 id="create-deck-heading" className="text-lg font-semibold text-slate-900">
-                    Make a new deck
+                    {t("cards.make.title")}
                 </h2>
-                <p className="mt-1 text-sm text-slate-600">
-                    Load your material, and EduBridge writes the cards. You can remove any you don&apos;t
-                    want before saving.
-                </p>
+                <p className="mt-1 text-sm text-slate-600">{t("cards.make.hint")}</p>
 
                 <div className="mt-4">
                     <MaterialSources value={material} onLoad={setMaterial} />
                 </div>
                 <label htmlFor="flashcard-material" className="block text-sm font-medium text-slate-700">
-                    Your study material
+                    {t("cards.make.material")}
                 </label>
                 <textarea
                     id="flashcard-material"
@@ -69,15 +68,17 @@ export default function FlashcardGenerator() {
                     onChange={(e) => setMaterial(e.target.value)}
                     rows={8}
                     maxLength={40000}
-                    placeholder="Paste lecture notes or a textbook section here…"
+                    placeholder={t("cards.make.placeholder")}
                     className="mt-2 w-full rounded-xl border border-slate-300 bg-surface p-3 text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
                 />
-                <p className="mt-2 text-xs text-slate-500">{material.length} / 40000 characters</p>
+                <p className="mt-2 text-xs text-slate-500">
+                    {t("cards.make.chars", { count: material.length })}
+                </p>
 
                 <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
                     <div>
                         <label htmlFor="card-count" className="block text-sm font-medium text-slate-700">
-                            Number of cards
+                            {t("cards.make.number")}
                         </label>
                         <select
                             id="card-count"
@@ -87,7 +88,7 @@ export default function FlashcardGenerator() {
                         >
                             {CARD_COUNTS.map((n) => (
                                 <option key={n} value={n}>
-                                    {n} cards
+                                    {t("cards.make.countOption", { n })}
                                 </option>
                             ))}
                         </select>
@@ -98,7 +99,7 @@ export default function FlashcardGenerator() {
                         disabled={generating || material.trim().length < 40}
                         className="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                        {generating ? "Making cards…" : "Make flashcards"}
+                        {generating ? t("cards.make.busy") : t("cards.make.button")}
                     </button>
                 </div>
                 <SlowHint active={generating} />
@@ -112,7 +113,7 @@ export default function FlashcardGenerator() {
             {draft && (
                 <div className="rounded-2xl border border-slate-200 bg-surface p-6 shadow-sm">
                     <label htmlFor="deck-title" className="block text-sm font-medium text-slate-700">
-                        Deck name
+                        {t("cards.make.deckName")}
                     </label>
                     <input
                         id="deck-title"
@@ -128,10 +129,7 @@ export default function FlashcardGenerator() {
                         </p>
                     )}
 
-                    <p className="mt-4 text-sm text-slate-600">
-                        {draft.cards.length} card{draft.cards.length === 1 ? "" : "s"} ready. Remove any you
-                        don&apos;t want.
-                    </p>
+                    <p className="mt-4 text-sm text-slate-600">{tn("cards.make.ready", draft.cards.length)}</p>
                     <ul className="mt-2 divide-y divide-slate-200 rounded-xl bg-slate-50">
                         {draft.cards.map((card, i) => (
                             <li key={i} className="flex items-start gap-3 px-4 py-3">
@@ -146,7 +144,7 @@ export default function FlashcardGenerator() {
                                 </div>
                                 <button
                                     type="button"
-                                    aria-label={`Remove card: ${card.front}`}
+                                    aria-label={t("cards.make.remove", { front: card.front })}
                                     onClick={() =>
                                         setDraft({ ...draft, cards: draft.cards.filter((_, index) => index !== i) })
                                     }
@@ -165,7 +163,7 @@ export default function FlashcardGenerator() {
                             disabled={saving || draft.cards.length === 0}
                             className="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
                         >
-                            {saving ? "Saving…" : "Save deck"}
+                            {saving ? t("common.saving") : t("cards.make.save")}
                         </button>
                     </div>
                 </div>
